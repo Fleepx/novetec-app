@@ -15,7 +15,14 @@
       "**/*.log",
       "**/*.md",
       "**/.*",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      "package.json",
+      "package-lock.json",
+      "playwright.config.js",
+      "tests/**",
+      "specs/**",
+      "test-results/**",
+      "playwright-report/**"
     ],
     "headers": [
       {

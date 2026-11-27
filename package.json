@@ -1,0 +1,23 @@
+{
+  "name": "novetec-app",
+  "version": "1.0.0",
+  "directories": {
+    "lib": "lib",
+    "test": "test"
+  },
+  "scripts": {
+    "test:e2e": "playwright test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Fleepx/novetec-app.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Fleepx/novetec-app/issues"
+  },
+  "homepage": "https://github.com/Fleepx/novetec-app#readme",
+  "private": true,
+  "devDependencies": {
+    "@playwright/test": "^1.63.0"
+  }
+}
