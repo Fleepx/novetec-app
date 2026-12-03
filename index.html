@@ -981,7 +981,7 @@ function modalDuplicados(dups,nuevos){
         }).join('')}
         </table>
       </div>
-      ${nuevos.length?`<p class="small muted mt-3">Los otros ${nuevos.length} archivo(s) sí son nuevos: se suben de todas formas aunque descartes ${dups.length===1?'el repetido':'los repetidos'}.</p>`:''}
+      ${nuevos.length?`<p class="small muted mt-3">Los otros ${nuevos.length} archivo(s) se suben igual.</p>`:''}
       <div class="acciones">
         <button class="btn mini" id="dup-igual">Cargar igualmente</button>
         <button class="btn mini sec" id="dup-omitir">Descartar archivo${dups.length===1?'':'s'}</button>
@@ -4121,7 +4121,7 @@ async function borrarCot(id){
 async function rechazarCot(id){
   const c=DB[ARCH.cot].data.cotizaciones.find(x=>x.id===id);if(!c)return;
   if(!await confirmar({titulo:`El cliente rechazó la cotización ${c.folio}`,
-    texto:'Quedará marcada como rechazada y fuera de las búsquedas de match. Podrás deshacerlo en cualquier momento.',
+    texto:'Queda fuera de las búsquedas de match.',
     confirmar:'Marcar rechazada',peligro:true}))return;
   c.estado='rechazada';velo(true);
   try{await guardarArchivo(ARCH.cot,`Cotización ${c.folio} rechazada`);render()}
@@ -4161,7 +4161,7 @@ function cotFechaSospechosa(c){
 async function cerrarCot(id){
   const c=DB[ARCH.cot].data.cotizaciones.find(x=>x.id===id);if(!c)return;
   if(!await confirmar({titulo:`Cerrar la cotización ${c.folio}`,
-    texto:'Las nuevas OC dejarán de buscar match en ella. Lo ya adjudicado se conserva. Se puede reabrir cuando quieras.',
+    texto:'Las OC nuevas dejan de emparejar con ella. Lo adjudicado se conserva.',
     confirmar:'Cerrar'}))return;
   c.estado='cerrada';velo(true);
   try{await guardarArchivo(ARCH.cot,`Cotización ${c.folio} cerrada`);render()}
@@ -4696,13 +4696,12 @@ function moverGuia(numero){
     <label>Documento de destino</label>
     <select id="mv-dest-${esc(numero)}" onchange="document.getElementById('mv-nueva-${esc(numero)}').style.display=this.value.startsWith('__nueva__')?'block':'none'">
       ${abiertas.map(h=>`<option value="${esc(hrClave(h))}"${h===pre?' selected':''}>${esc(hrLbl(hrTipo(h)))} N°${esc(String(h.numero))} · ${fFecha(h.fecha_envio||h.fecha)} · ${(h.guias||[]).length} guía(s)</option>`).join('')}
-      <option value="__nueva__:ruta"${!pre&&nueva==='ruta'?' selected':''}>Nueva Hoja de Ruta…</option>
-      <option value="__nueva__:retiro"${!pre&&nueva==='retiro'?' selected':''}>Nuevo Resumen de Retiros…</option>
+      <option value="__nueva__:ruta"${!pre&&nueva==='ruta'?' selected':''}>Nueva Hoja de Ruta N°${esc(String(DB[ARCH.conf].data.proxima_hoja_ruta||1))}</option>
+      <option value="__nueva__:retiro"${!pre&&nueva==='retiro'?' selected':''}>Nuevo Resumen de Retiros N°${esc(String(DB[ARCH.conf].data.proximo_resumen_retiro||1))}</option>
     </select>
     <div id="mv-nueva-${esc(numero)}" style="display:${pre?'none':'block'}">
       <label>Fecha del documento nuevo</label>
       <input type="date" id="mv-fecha-${esc(numero)}" value="${retiro&&g.fecha?g.fecha:hoyISO()}">
-      <p class="small muted">Hoja de Ruta N°${esc(String(DB[ARCH.conf].data.proxima_hoja_ruta||1))} · Resumen de Retiros N°${esc(String(DB[ARCH.conf].data.proximo_resumen_retiro||1))}, según lo que elijas arriba.</p>
     </div>
     <div class="acciones"><button class="btn mini" onclick="guardarMoverGuia(${jsq(numero)})">Mover</button><button class="btn mini sec" onclick="moverGuia(${jsq(numero)})">Cancelar</button></div>
   </div>`;
@@ -6253,8 +6252,7 @@ function rInv(){
   const movs=[...inv.movimientos].reverse().slice(0,40);
   return `${dlProd()}
   <details class="form" ${ficha('form:inv-planilla')}><summary>Inventario por planilla — descargar y cargar</summary><div class="inner">
-    <p class="small muted mt-3">Descárgala, anota el conteo y súbela.</p>
-    <p class="small muted"><b>Importante:</b> es una foto completa del stock. La cantidad que escribas reemplaza a la anterior, y una celda de cantidad vacía se toma como cero. Si agregas filas nuevas sin código, esos productos se dan de alta en el maestro.</p>
+    <p class="small muted mt-3">Reemplaza todo el stock: celda vacía = 0. Una fila sin código crea un producto.</p>
     <div class="acciones mt-3"><button class="btn sec" onclick="descargarPlantillaInv()"><i class="ph ph-file-arrow-down"></i> Descargar plantilla</button></div>
     <label class="mt-4">Planilla completada</label>
     <div class="dropzone" role="button" tabindex="0" onclick="document.getElementById('inv-plantilla').click()">
