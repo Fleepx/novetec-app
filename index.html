@@ -128,6 +128,13 @@ nav button:hover{color:var(--texto)}
 nav button.on{color:var(--texto);border-bottom-color:var(--marca);font-weight:700}
 main{max-width:1600px;margin:0 auto;padding:24px 32px 80px}
 @media(max-width:640px){main{padding:24px 16px 80px}}
+.acc-res>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;font-size:var(--fs-lg);font-weight:700;line-height:1.3;margin:32px 0 12px;padding:4px 4px 4px 0}
+.acc-res>summary::-webkit-details-marker{display:none}
+.acc-res>summary::before{content:'';display:inline-block;width:1em;height:1em;background-color:currentColor;-webkit-mask:var(--ph-caret) center/1em 1em no-repeat;mask:var(--ph-caret) center/1em 1em no-repeat;color:var(--muted);transition:transform 300ms cubic-bezier(0.32,0.72,0,1)}
+.acc-res[open]>summary::before{transform:rotate(90deg)}
+.acc-res>summary .cnt{font-family:var(--sans);font-size:var(--fs-sm);font-weight:400;color:var(--muted)}
+.acc-res>summary:hover{background:var(--hover)}
+.acc-res:not([open])>summary{margin-bottom:24px}
 .bodegas-grid{display:grid;gap:0 32px}
 .bodegas-grid>section{min-width:0}
 @media(min-width:1360px){.bodegas-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
@@ -2475,8 +2482,8 @@ function rPanel(){
   const thR=(lbl,campo,cls='')=>`<th class="${cls}" style="cursor:pointer;user-select:none;white-space:nowrap;vertical-align:bottom" onclick="sortResumen('${campo}')">${lbl}${iconoOrden(resSort,campo)}</th>`;
 
   /* ZONA SUPERIOR: resumen consolidado solo de confirmado (OC + Pendientes SAP) */
-  const zonaResumen=`
-  <h2>Resumen consolidado</h2>
+  const zonaResumen=`<details class="acc-res" ${ficha('panel:resumen',(()=>{try{return localStorage.getItem('novetec_resumen')!=='0'}catch{return true}})())}>
+  <summary>Resumen consolidado <span class="cnt">${cons.length} producto${cons.length===1?'':'s'}${cons.some(c=>c.porComprar>0)?` · ${cons.filter(c=>c.porComprar>0).length} por comprar`:''}</span></summary>
   ${cons.length?`<div class="card scroll-x"><table class="tprod tarjetas" style="min-width:660px">
     <colgroup><col><col style="width:22ch"><col style="width:9ch"><col style="width:12ch"><col style="width:9ch"><col style="width:14ch"></colgroup>
     <tr>${thR('Producto','producto')}${thR('Bodega','bodega','solo-escritorio')}${thR('Total','cantidad','num')}${thR('Pendiente','pendiente','num')}${thR('Stock','stock','num')}${thR('Comprar','porComprar','num')}</tr>
@@ -2492,7 +2499,7 @@ function rPanel(){
         <button class="btn mini sec" onclick="revertirCompra('${encodeURIComponent(c.k)}')" title="Revertir una compra ingresada por error (hasta ${num(revertible(c))})"><i class="ph ph-arrow-counter-clockwise"></i></button>`:''}</td>
     </tr>`).join('')}
   </table></div>`:`<div class="card">${nOcultos?vacio('seal-check','Todo lo confirmado está comprado'):vacio('seal-check','Sin pendientes confirmados','Cargar orden de compra','irASubirOC()')}</div>`}
-  ${nOcultos?`<p class="small muted" style="margin:-8px 0 16px">${nOcultos} producto(s) comprados ocultos del resumen · <a href="#" onclick="event.preventDefault();mostrarOcultos()">volver a mostrarlos</a></p>`:''}`;
+  ${nOcultos?`<p class="small muted" style="margin:-8px 0 16px">${nOcultos} producto(s) comprados ocultos del resumen · <a href="#" onclick="event.preventDefault();mostrarOcultos()">volver a mostrarlos</a></p>`:''}</details>`;
 
   /* ZONA INFERIOR: detalle por bodega, orden fijo Rancagua → San Francisco Mostazal → El Peumo → Longovilo.
      Se muestran SIEMPRE Total y Pendiente, aunque no haya stock. */
@@ -2542,6 +2549,7 @@ function recordarFicha(el){
   const k=el.dataset.k;if(!k)return;
   if(filtroActivo()&&/^(mes|anio|hoja|hist):/.test(k))return;
   fichasAbiertas.set(k,el.open);
+  if(k==='panel:resumen')try{localStorage.setItem('novetec_resumen',el.open?'1':'0')}catch{}
 }
 const ficha=(k,porDefecto)=>`data-k="${esc(k)}"${fichaAbierta(k,porDefecto)?' open':''} ontoggle="recordarFicha(this)"`;
 function alternarFichas(btn){
