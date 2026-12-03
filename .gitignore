@@ -12,3 +12,5 @@ specs/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+*.md
