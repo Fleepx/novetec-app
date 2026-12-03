@@ -2455,16 +2455,17 @@ function rPanel(){
     cons.sort((a,b)=>k==='producto'?nom(a,b)*resSort.dir
       :k==='bodega'?((posB(a)-posB(b))*resSort.dir||nom(a,b))
       :((+a[k]||0)-(+b[k]||0))*resSort.dir)}
-  const thR=(lbl,campo,cls='',extra='')=>`<th class="${cls}"${extra} style="cursor:pointer;user-select:none" onclick="sortResumen('${campo}')">${lbl}${iconoOrden(resSort,campo)}</th>`;
+  const thR=(lbl,campo,cls='')=>`<th class="${cls}" style="cursor:pointer;user-select:none;white-space:nowrap;vertical-align:bottom" onclick="sortResumen('${campo}')">${lbl}${iconoOrden(resSort,campo)}</th>`;
 
   /* ZONA SUPERIOR: resumen consolidado solo de confirmado (OC + Pendientes SAP) */
   const zonaResumen=`
   <h2>Resumen consolidado</h2>
-  ${cons.length?`<div class="card scroll-x"><table class="tprod tarjetas" style="min-width:540px">
-    <colgroup><col><col style="width:8ch"><col style="width:8ch"><col style="width:7ch"><col style="width:14ch"></colgroup>
-    <tr><th style="user-select:none"><span style="cursor:pointer" onclick="sortResumen('producto')">Producto${iconoOrden(resSort,'producto')}</span> <span class="muted">·</span> <span style="cursor:pointer" onclick="sortResumen('bodega')">Bodega${iconoOrden(resSort,'bodega')}</span></th>${thR('Total a despachar','cantidad','num',' data-corto="Total"')}${thR('Pendiente','pendiente','num')}${thR('Stock','stock','num')}${thR('Compra','porComprar','num')}</tr>
+  ${cons.length?`<div class="card scroll-x"><table class="tprod tarjetas" style="min-width:720px">
+    <colgroup><col><col style="width:26ch"><col style="width:9ch"><col style="width:12ch"><col style="width:9ch"><col style="width:14ch"></colgroup>
+    <tr>${thR('Producto','producto')}${thR('Bodega','bodega','solo-escritorio')}${thR('Total','cantidad','num')}${thR('Pendiente','pendiente','num')}${thR('Stock','stock','num')}${thR('Comprar','porComprar','num')}</tr>
     ${cons.map(c=>`<tr class="${c.porComprar<=0?'fila-comprada':(c.comprada>0?'fila-comprada-parcial':'')}" title="${c.porComprar<=0?'Comprado':(c.comprada>0?`Comprado en parte: ${num(c.comprada)} de ${num(c.cantidad)}`:'Sin comprar')}">
-      <td class="trunc" title="${esc(c.producto)} — ${esc([...c.bodegas].join(', '))}">${medidaPendiente(c.codigo)?'<i class="ph ph-ruler aviso-medida" title="El documento no especifica la medida o la talla: confirmar antes de despachar"></i>':''}${esc(c.producto)}<span class="small muted sep">${esc([...c.bodegas].join(' · '))}</span></td>
+      <td class="trunc" title="${esc(c.producto)} — ${esc([...c.bodegas].join(', '))}">${medidaPendiente(c.codigo)?'<i class="ph ph-ruler aviso-medida" title="El documento no especifica la medida o la talla: confirmar antes de despachar"></i>':''}${esc(c.producto)}<span class="small muted sep solo-movil">${esc([...c.bodegas].join(' · '))}</span></td>
+      <td class="trunc small muted solo-escritorio" title="${esc([...c.bodegas].join(', '))}">${esc([...c.bodegas].join(' · '))}</td>
       <td class="num">${num(c.cantidad)}</td>
       <td class="num fw-6">${num(c.pendiente)}</td>
       <td class="num" style="${c.stock<c.pendiente?'color:var(--rojo);font-weight:600':''}">${num(c.stock)}</td>
