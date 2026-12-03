@@ -2259,7 +2259,34 @@ function codigoDeItem(nombre,codigo){
 function stockDeCodigo(codigo,nombre){
   let p=codigo?DB[ARCH.inv].data.productos.find(x=>x.codigo===codigo):null;
   if(!p&&nombre)p=invProdDe(nombre,null,false);
-  return p?(+p.cantidad||0):0;
+  return p?(+p.cantidad||0)-stockEnGuias(p.codigo):0;
+}
+function stockEnGuias(codigo){
+  if(!codigo)return 0;
+  return DB[ARCH.guias].data.guias.filter(g=>g.stock_descontado===false)
+    .reduce((s,g)=>s+(g.items||[]).filter(i=>i.codigo===codigo).reduce((a,i)=>a+(+i.cantidad||0),0),0);
+}
+function invLineaGuia(inv,it){
+  let p=it.codigo?inv.productos.find(x=>x.codigo===it.codigo):null;
+  if(!p){
+    const m=it.codigo?DB[ARCH.prod].data.productos.find(x=>x.codigo===it.codigo):null;
+    p=m?{codigo:m.codigo,nombre:m.nombre,cantidad:0,unidad:m.unidad||'UN'}:invProdDe(it.producto,it.unidad);
+    if(m)inv.productos.push(p);
+  }
+  return p;
+}
+function descontarGuia(g,inv,fecha){
+  const salidas=[];
+  (g.items||[]).forEach(it=>{
+    const cant=+it.cantidad||0;if(cant<=0)return;
+    const p=invLineaGuia(inv,it);
+    p.cantidad=(+p.cantidad||0)-cant;
+    inv.movimientos.push({fecha,tipo:'salida',codigo:p.codigo,producto:p.nombre,cantidad:cant,
+      referencia:`Guía N°${g.numero} entregada · OC ${g.oc||g.folio_oc||'—'}`});
+    salidas.push({codigo:p.codigo,producto:p.nombre,cantidad:cant});
+  });
+  g.stock_descontado=true;
+  return salidas;
 }
 /* Guías despachadas contra un folio DESPUÉS de la foto del reporte SAP (Jefe, 20-08-2026).
    El `por_entregar` del reporte ya viene descontado de todo lo que entregamos hasta la fecha en
@@ -4331,19 +4358,15 @@ function rOC(){
       <summary class="top">
         <span class="folio">OC ${esc(o.folio)}</span>
         <span class="chip ${ESTADO_COLOR[e]}">${ESTADO_LBL[e]}</span>
-        ${e!=='despachada'&&s.c!=='gris'?`<span class="chip ${s.c} solo-escritorio" title="Plazo de entrega">${s.txt}</span>`:''}
-        ${o.baja?'':`<span class="solo-escritorio">${chipCompra(o)}</span>`}
         <span class="chip solo-movil"><i class="ph ph-warehouse fs-xs"></i> ${esc(o.destino?normBodega(o.destino):'Sin bodega')}</span>
         ${o.bodega_por_confirmar?chipBodegaPorConfirmar('oc',o.folio):''}
         ${!o.baja&&(o.sin_documento||!o.archivo)?'<span class="chip ambar" title="Todavía no tiene su documento. Si llega, se adjunta a esta misma OC, sin crear otra.">sin documento</span>':''}
         ${!o.baja&&!(o.sin_documento||!o.archivo)?'<span class="chip verde solo-movil">con documento</span>':''}
-        <span class="muted small solo-escritorio">Emisión ${fFecha(o.fecha_emision)}${o.fecha_carga&&o.fecha_carga!==o.fecha_emision?` · <span title="Día en que se cargó al sistema">cargada ${fFecha(o.fecha_carga)}</span>`:''}${o.fecha_entrega?` · Entrega <b class="mono">${fFecha(o.fecha_entrega)}</b>`:''} · ${esc(o.destino||'—')}</span>
+        <span class="muted small solo-escritorio">Emisión ${fFecha(o.fecha_emision)} · ${esc(o.destino?normBodega(o.destino):'Sin bodega')}</span>
         <span class="resumen">${o.baja?`${o.items.length} ítem(s) · dada de baja`:`${o.items.length} ítem(s) · ${num(pendD)} por despachar`}</span>
       </summary>
       <div class="solo-movil" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px">
-        ${e!=='despachada'&&s.c!=='gris'?`<span class="chip ${s.c}">${s.txt}</span>`:''}
-        ${o.baja?'':chipCompra(o)}
-        <span class="muted small">Emisión ${fFecha(o.fecha_emision)}${o.fecha_entrega?` · Entrega <b class="mono">${fFecha(o.fecha_entrega)}</b>`:''}</span>
+        <span class="muted small">Emisión ${fFecha(o.fecha_emision)}</span>
       </div>
       ${o.baja?`<div class="chip rojo" style="display:block;white-space:normal;margin-top:12px;padding:12px">Dada de baja el ${fFecha(o.baja.fecha)}. Motivo: ${esc(o.baja.motivo||'no registrado')}</div>`:''}
       <table class="tprod tarjetas compacta" style="margin-top:12px;min-width:940px"><colgroup><col style="width:12em"><col style="width:8ch"><col style="width:10ch"><col style="width:9ch"><col style="width:10ch"><col style="width:9ch"><col style="width:16ch"></colgroup><tr><th>Producto</th><th class="num">Pedido</th><th class="num">P. unit.</th><th class="num">Comprado</th><th class="num">Despachado</th><th class="num">Pend. desp.</th><th>Guía de despacho</th></tr>
@@ -4429,7 +4452,7 @@ async function borrarGuia(numero){
       o.guias=(o.guias||[]).filter(n=>n!==numero);
     }
     const inv=DB[ARCH.inv].data;
-    g.items.forEach(it=>{
+    if(g.stock_descontado!==false)g.items.forEach(it=>{
       const p=invProdDe(it.producto);
       p.cantidad+=it.cantidad;
       inv.movimientos.push({fecha:hoyISO(),tipo:'ingreso',codigo:p.codigo,producto:p.nombre,cantidad:it.cantidad,referencia:`Reverso por eliminación de guía N°${numero}`});
@@ -4784,9 +4807,16 @@ async function conformarGuia(numero){
   const g=DB[ARCH.guias].data.guias.find(x=>String(x.numero)===String(numero));
   if(!g)return;
   if(!hojaDeGuia(g)){toast(GUIA_SIN_HOJA);return}
+  const descontar=g.stock_descontado===false;
   g.conforme=true;g.fecha_conforme=hoyISO();
+  if(descontar)descontarGuia(g,DB[ARCH.inv].data,g.fecha_conforme);
   velo(true,'Confirmando…');
-  try{await guardarArchivo(ARCH.guias,`Guía N°${numero} conforme`);toast(`Guía N°${numero} conforme`);render()}
+  try{
+    abrirLote();
+    await guardarArchivo(ARCH.guias,`Guía N°${numero} conforme`);
+    if(descontar)await guardarArchivo(ARCH.inv,`Inventario: entrega de la guía N°${numero}`);
+    await cerrarLote();
+    toast(`Guía N°${numero} conforme`);render()}
   catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
@@ -4838,6 +4868,7 @@ async function guardarRectificacion(numero){
   try{
     const inv=DB[ARCH.inv].data;
     const detalle=[];
+    const pendiente=g.stock_descontado===false;
     for(const f of filas){
       const it=g.items[f.ix];
       // 1. La guía despachó menos de lo que decía
@@ -4852,22 +4883,22 @@ async function guardarRectificacion(numero){
           if(SIN_STOCK[f.motivo])oi.cantidad_comprada=Math.max(0,(+oi.cantidad_comprada||0)-f.cant);
         }
       }
-      // 3. Inventario: el despacho no ocurrió para esas unidades → vuelven…
-      // Resolver por código NOV (fiable); si no está en inventario aún, se crea la línea
-      let p=it.codigo?inv.productos.find(x=>x.codigo===it.codigo):null;
-      if(!p){
-        const m=it.codigo?DB[ARCH.prod].data.productos.find(x=>x.codigo===it.codigo):null;
-        p=m?{codigo:m.codigo,nombre:m.nombre,cantidad:0,unidad:m.unidad||'UN'}:invProdDe(it.producto,it.unidad);
-        if(m)inv.productos.push(p);
-      }
-      p.cantidad+=f.cant;
-      inv.movimientos.push({fecha,tipo:'ingreso',codigo:p.codigo,producto:p.nombre,cantidad:f.cant,
-        referencia:`Rectificación guía N°${numero}: no despachado`});
-      // …y si se perdieron, rompieron o nunca llegaron del proveedor, vuelven a salir (neto: el stock no vuelve)
-      if(SIN_STOCK[f.motivo]){
-        p.cantidad=Math.max(0,p.cantidad-f.cant);
-        inv.movimientos.push({fecha,tipo:'salida',codigo:p.codigo,producto:p.nombre,cantidad:f.cant,
-          referencia:`${SIN_STOCK[f.motivo]} (guía N°${numero})`});
+      const p=invLineaGuia(inv,it);
+      if(pendiente){
+        if(SIN_STOCK[f.motivo]){
+          p.cantidad=(+p.cantidad||0)-f.cant;
+          inv.movimientos.push({fecha,tipo:'salida',codigo:p.codigo,producto:p.nombre,cantidad:f.cant,
+            referencia:`${SIN_STOCK[f.motivo]} (guía N°${numero})`});
+        }
+      }else{
+        p.cantidad+=f.cant;
+        inv.movimientos.push({fecha,tipo:'ingreso',codigo:p.codigo,producto:p.nombre,cantidad:f.cant,
+          referencia:`Rectificación guía N°${numero}: no despachado`});
+        if(SIN_STOCK[f.motivo]){
+          p.cantidad=Math.max(0,p.cantidad-f.cant);
+          inv.movimientos.push({fecha,tipo:'salida',codigo:p.codigo,producto:p.nombre,cantidad:f.cant,
+            referencia:`${SIN_STOCK[f.motivo]} (guía N°${numero})`});
+        }
       }
       // `item_ref` e `ix` se guardan para poder ANULAR la rectificación después: si la línea
       // queda en cero sale de la guía, y sin esta copia no habría cómo reconstruirla con su
@@ -4878,8 +4909,9 @@ async function guardarRectificacion(numero){
     }
     // 4. Ítems que quedaron en cero se sacan de la guía
     g.items=g.items.filter(i=>(+i.cantidad||0)>0);
+    const salidas=pendiente?descontarGuia(g,inv,fecha):null;
     g.rectificaciones=g.rectificaciones||[];
-    g.rectificaciones.push({fecha,items:detalle,nota,conforme_previo:!!g.conforme});
+    g.rectificaciones.push({fecha,items:detalle,nota,conforme_previo:!!g.conforme,...(pendiente?{stock_previo:false,salidas}:{})});
     g.conforme=true;g.fecha_conforme=fecha;
     abrirLote();
     await guardarArchivo(ARCH.guias,`Guía N°${numero} rectificada`);
@@ -4952,12 +4984,14 @@ async function anularRectificacion(numero,idx){
           if(SIN_STOCK[x.motivo])oi.cantidad_comprada=(+oi.cantidad_comprada||0)+cant;
         }
       }
-      // 3. Inventario: se compensa con el movimiento inverso, sin tocar el original
-      let p=x.codigo?inv.productos.find(i=>i.codigo===x.codigo):null;
-      if(!p){
-        const m=x.codigo?DB[ARCH.prod].data.productos.find(i=>i.codigo===x.codigo):null;
-        p=m?{codigo:m.codigo,nombre:m.nombre,cantidad:0,unidad:m.unidad||'UN'}:invProdDe(x.producto,it.unidad);
-        if(m)inv.productos.push(p);
+      const p=invLineaGuia(inv,{codigo:x.codigo,producto:x.producto,unidad:it.unidad});
+      if(r.stock_previo===false){
+        if(SIN_STOCK[x.motivo]){
+          p.cantidad=(+p.cantidad||0)+cant;
+          inv.movimientos.push({fecha,tipo:'ingreso',codigo:p.codigo,producto:p.nombre,cantidad:cant,
+            referencia:`Anulación de la ${x.motivo==='faltante'?'falta':'merma'} de la guía N°${numero}`});
+        }
+        continue;
       }
       p.cantidad-=cant;
       inv.movimientos.push({fecha,tipo:'salida',codigo:p.codigo,producto:p.nombre,cantidad:cant,
@@ -4968,7 +5002,15 @@ async function anularRectificacion(numero,idx){
           referencia:`Anulación de la ${x.motivo==='faltante'?'falta':'merma'} de la guía N°${numero}`});
       }
     }
-    // 4. Fuera el registro y vuelve la conformidad que había antes
+    if(r.stock_previo===false){
+      (r.salidas||[]).forEach(s0=>{
+        const p=invLineaGuia(inv,s0);
+        p.cantidad=(+p.cantidad||0)+(+s0.cantidad||0);
+        inv.movimientos.push({fecha,tipo:'ingreso',codigo:p.codigo,producto:p.nombre,cantidad:+s0.cantidad||0,
+          referencia:`Anulación de la entrega de la guía N°${numero}`});
+      });
+      g.stock_descontado=false;
+    }
     g.rectificaciones.splice(idx,1);
     if(!g.rectificaciones.length)delete g.rectificaciones;
     if(typeof r.conforme_previo==='boolean'){
@@ -5868,7 +5910,7 @@ async function guardarGuiaLeida(){
   const sin=g.items.filter(i=>!i.codigo);
   if(sin.length){toast(`Falta asignar ${sin.length} línea(s) a un producto del sistema.`);return}
   if(!await confirmar({titulo:`Guardar la guía N°${g.numero}`,
-    texto:`Se descuentan ${g.items.length} línea(s) del inventario${oc?` y se suman al despachado de la OC ${g.oc}`:''}.`,
+    texto:`${g.items.length} línea(s)${oc?` al despachado de la OC ${g.oc}`:''}. El inventario se descuenta al confirmar la entrega.`,
     confirmar:'Guardar'}))return;
   velo(true,'Guardando la guía…');
   try{
@@ -5887,15 +5929,12 @@ async function guardarGuiaLeida(){
          el sistema también ingresa: la mercadería existió igual. Cuando la OC se cargue
          después, se imputa la compra sin volver a tocar bodega. */
       const oi=oc?oc.items.find(x=>x.codigo===cod):null;
-      const falta=Math.max(it.cantidad-Math.max(+p.cantidad||0,0),0);
+      const falta=Math.max(it.cantidad-Math.max((+p.cantidad||0)-stockEnGuias(p.codigo),0),0);
       if(falta>0){
         p.cantidad=(+p.cantidad||0)+falta;
         inv.movimientos.push({fecha:g.fecha,tipo:'ingreso',codigo:p.codigo,producto:p.nombre,
           cantidad:falta,referencia:`Compra implícita al despachar · Guía N°${g.numero}`});
       }
-      p.cantidad=(+p.cantidad||0)-it.cantidad;
-      inv.movimientos.push({fecha:g.fecha,tipo:'salida',codigo:p.codigo,producto:p.nombre,
-        cantidad:it.cantidad,referencia:`Guía N°${g.numero} · OC ${g.oc}`});
       if(oi){
         oi.cantidad_despachada=(+oi.cantidad_despachada||0)+it.cantidad;
         oi.cantidad_comprada=Math.max(+oi.cantidad_comprada||0,+oi.cantidad_despachada||0);
@@ -5911,7 +5950,7 @@ async function guardarGuiaLeida(){
          los define Jefe al agrupar el viaje. */
       hoja_tipo:g.es_retiro===true?'retiro':(g.es_retiro===false?'ruta':null),
       ...(g.es_retiro===true?{retiro:true}:{}),observaciones:g.observaciones||null,
-      archivo:ruta,conforme:false,discrepancias:[],
+      archivo:ruta,conforme:false,stock_descontado:false,discrepancias:[],
       notas:oc?null:((()=>{const M=(DB[ARCH.psap]&&DB[ARCH.psap].data)||{},f=String(g.oc||'');
         return ((M.folios_reporte||[]).includes(f)||(M.registros||[]).some(r=>String(r.doc_compras||'')===f))
           ?`Sin la OC ${f} en el sistema, pero el folio viene en el reporte de Pendientes SAP: la OC existe y falta que el cliente la envíe.`
