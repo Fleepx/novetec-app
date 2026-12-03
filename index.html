@@ -244,6 +244,7 @@ table.tprod td.trunc{max-width:none}
   table.tarjetas td .acc-fila{justify-content:flex-start}
   table.tarjetas tr.fila-adj{background:var(--verde-bg)}
   table.tarjetas tr.fila-adj-parcial,table.tarjetas tr.fila-pend{background:var(--ambar-bg)}
+  table.tarjetas tr.fila-liquidada{background:var(--verde-bg)}
   table.compacta tr:not(.abierta){grid-template-columns:minmax(0,1fr) minmax(7ch,max-content);align-items:center;gap:12px;padding:10px 12px;cursor:pointer}
   table.compacta tr:not(.abierta)>td:not(.nombre):not(.cant-corta){display:none}
   table.compacta tr:not(.abierta)>td.nombre{grid-column:auto;margin:0}
@@ -262,6 +263,7 @@ table.tprod td:last-child,table.tprod th:last-child{padding-right:2px}
 .aviso-medida{color:var(--ambar);margin-right:4px;cursor:help}
 /* Línea de una OC que aún tiene unidades por despachar: amarillo suave (Jefe, 24-07-2026) */
 tr.fila-pend>td{background:var(--ambar-bg)}
+tr.fila-liquidada>td{background:var(--verde-bg)}
 tr.fila-adj>td{background:var(--verde-bg)}
 tr.fila-adj-parcial>td{background:var(--ambar-bg)}
 /* Resumen del Panel: estado de la COMPRA de cada producto (Jefe, 20-08-2026).
@@ -632,8 +634,8 @@ async function cerrarLote(){
   const ps=[...l.ps.keys()];
   try{await fbGuardarVarios(FBS.store,ps.map(p=>({p,data:DB[p].data,base:DB[p].base})),{usuario:FBS.usuario&&FBS.usuario.email,mensaje:[...l.ps.values()].flat().join(' · ')})}
   catch(e){
-    if(e.status===409){toast('Atención: otro usuario guardó cambios en lo mismo. No se guardó nada; recargando datos…');await cargarTodo();render();throw new Error('conflicto')}
-    const err=errorFirebase(e);toast(err.message);throw err;
+    if(e.status===409){toast('Otro usuario guardó cambios en lo mismo. No se guardó nada; recargando datos…');await cargarTodo();render();throw Object.assign(new Error('conflicto'),{avisado:true})}
+    const err=errorFirebase(e);toast(err.message);err.avisado=true;throw err;
   }
 }
 async function guardarArchivo(p,msg){
@@ -641,8 +643,8 @@ async function guardarArchivo(p,msg){
   LOTE=null;
   try{await fbGuardar(FBS.store,p,DB[p].data,DB[p].base,{usuario:FBS.usuario&&FBS.usuario.email,mensaje:msg})}
   catch(e){
-    if(e.status===409){toast('Atención: otro usuario guardó cambios en lo mismo. Recargando datos…');await cargarTodo();render();throw new Error('conflicto')}
-    const err=errorFirebase(e);toast(err.message);throw err;
+    if(e.status===409){toast('Otro usuario guardó cambios en lo mismo. No se guardó nada; recargando datos…');await cargarTodo();render();throw Object.assign(new Error('conflicto'),{avisado:true})}
+    const err=errorFirebase(e);toast(err.message);err.avisado=true;throw err;
   }
 }
 async function subirDocumento(carpeta,file,nombreFijo){
@@ -766,6 +768,7 @@ function dias(iso){if(!iso)return null;const[a,m,d]=iso.split('-').map(Number);c
 function vacio(icono,texto,accion,fn){
   return `<div class="vacio"><span class="vacio-ic"><i class="ph ph-${icono}"></i></span><b>${texto}</b>${accion?`<button class="btn mini sec" onclick="${fn}">${accion}</button>`:''}</div>`;
 }
+function toastError(e,pre='Error: '){if(!e||!e.avisado)toast(pre+((e&&e.message)||e))}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';t.classList.remove('entra');void t.offsetWidth;t.classList.add('entra');clearTimeout(t._x);t._x=setTimeout(()=>t.style.display='none',4200)}
 function velo(on,msg){document.getElementById('velo').style.display=on?'flex':'none';if(msg)document.getElementById('velo-msg').textContent=msg}
 
@@ -1038,7 +1041,7 @@ async function encolar(tipo,files,nota){
     await guardarArchivo(ARCH.arch,`Registro de archivos: ${files.length} documento(s)`);
     await cerrarLote();
     toast(`${files.length} archivo(s) en cola.`);ocLeida=null;render();
-  }catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  }catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 function dzOver(e){e.preventDefault();e.currentTarget.classList.add('hover')}
@@ -1118,7 +1121,7 @@ async function borrarPendiente(id){
     await guardarArchivo(ARCH.pend,`Quitado de la cola: ${p.nombre}`);
     await borrarArchivoRepo(p.archivo,`Borrado documento en cola: ${p.nombre}`);
     render();
-  }catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  }catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 
@@ -1569,7 +1572,7 @@ async function cargarPlanilla(inp){
          obsDespacho:'',obsEditada:false,notas:plNotasInternas(wb)};
     velo(false);render();
     setTimeout(()=>{const e=document.getElementById('pl-panel');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},60);
-  }catch(e){velo(false);toast('No pude leer la planilla: '+e.message)}
+  }catch(e){velo(false);toastError(e,'No pude leer la planilla: ')}
   inp.value='';
 }
 function cancelarPlanilla(){_pl=null;render()}
@@ -1689,7 +1692,7 @@ async function generarPlanilla(){
       ? `${folio} generado, pero el Excel conserva ${avisoNotas} nota(s) internas: bórralas antes de enviarlo.`
       : `${folio}: ${cot.length} línea(s) cotizadas por ${clp(neto)}. Excel descargado.`);
     render();
-  }catch(e){velo(false);if(e.message!=='conflicto')toast('No se pudo generar: '+e.message)}
+  }catch(e){velo(false);if(e.message!=='conflicto')toastError(e,'No se pudo generar: ')}
 }
 
 /* ══════════════════ EMISIÓN DE COTIZACIONES ══════════════════
@@ -1865,7 +1868,7 @@ async function cnPrincipal(tipo,valor){
   (k[tipo]||[]).forEach(x=>x.principal=(x.valor===valor));
   try{await guardarArchivo(ARCH.cli,`${k.nombre}: ${tipo==='emails'?'correo':'teléfono'} principal ${valor}`);
     toast('Marcado como principal.');render()}
-  catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  catch(e){if(e.message!=='conflicto')toastError(e)}
 }
 function panelCotizacion(){
   if(!_cotN)return '';
@@ -2002,7 +2005,7 @@ async function emitirCotizacion(){
     bajarBlob(blob,nombre);                       // bajarBlob cierra el velo
     toast(`Cotización ${folio} generada por ${clp(total)}. Descargada y guardada.`);
     render();
-  }catch(e){velo(false);if(e.message!=='conflicto')toast('No se pudo emitir: '+e.message)}
+  }catch(e){velo(false);if(e.message!=='conflicto')toastError(e,'No se pudo emitir: ')}
 }
 /* Abre Outlook con destinatario, asunto y cuerpo listos.
    El cuerpo es una CARTA DE PRESENTACIÓN, corta y formal: los productos, cantidades, precios
@@ -2241,7 +2244,7 @@ async function confirmarBodega(tipo,id){
     if(hojas.length)await guardarArchivo(ARCH.hr,`${lbl}: destinos de ${hojas.map(h=>`${hrLbl(hrTipo(h))} N°${h.numero}`).join(', ')}`);
     await cerrarLote();
     toast(`${r.nombre} confirmada en ${ocs.length+guias.length} documento(s)`);render();
-  }catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  }catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 function medidaPendiente(codigo){
@@ -2718,7 +2721,7 @@ async function renombrarProducto(codigo){
     }
     await cerrarLote();
     toast('Nombre actualizado');render();
-  }catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  }catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 
@@ -2783,7 +2786,7 @@ async function revertirCompra(ke){
     if(p)await guardarArchivo(ARCH.inv,`Inventario: reverso de compra ${c.producto} -${cant}`);
     await cerrarLote();
     toast(`Compra revertida: ${c.producto} -${num(cant)}`);render();
-  }catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  }catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 
@@ -2802,7 +2805,7 @@ async function ocultarDelResumen(ke){
   velo(true);
   try{await guardarArchivo(ARCH.conf,`Resumen: oculto ${c.producto}`);
     toast(`${c.producto} fuera del resumen`);render()}
-  catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 async function mostrarOcultos(){
@@ -2812,7 +2815,7 @@ async function mostrarOcultos(){
   velo(true);
   try{await guardarArchivo(ARCH.conf,'Resumen: se vuelven a mostrar los productos ocultos');
     toast('Resumen completo');render()}
-  catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 
@@ -2918,7 +2921,7 @@ async function aplicarCompra(c,reparto){
       +(sobrante>0?` · ${num(sobrante)} como stock libre`:'')
       +(resta>0?` · quedan ${num(resta)} pendientes`:''));
     render();
-  }catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  }catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 function tagOC(o){
@@ -3201,7 +3204,7 @@ async function leerOCpdf(f){
     render();
     toast(ocLeida.existente?`La OC ${oc.folio} ya está en el sistema: se adjuntará su documento.`
       :ocLeida.errores.length?'Leído con observaciones: revísalas antes de guardar.':'PDF leído. Revisa y confirma.');
-  }catch(e){toast('No se pudo leer el PDF: '+e.message)}
+  }catch(e){toastError(e,'No se pudo leer el PDF: ')}
   velo(false);
 }
 function ocBodega(v){
@@ -3288,7 +3291,7 @@ async function guardarOCLeida(){
     ocLeida=null;
     toast(`Orden de compra ${o.folio} cargada`+(recon?` · ${recon} guía(s) ya cargada(s) reconciliada(s)`:'')+(res.auto?` · ${res.auto} línea(s) adjudicada(s) a cotización`:'')+(res.sug?` · ${res.sug} por confirmar`:''));
     render();
-  }catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  }catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 async function adjuntarDocOC(){
@@ -3314,7 +3317,7 @@ async function adjuntarDocOC(){
     ocLeida=null;
     toast(`Documento adjuntado a la OC ${o.folio}`);
     render();
-  }catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  }catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 function panelOCExistente(o){
@@ -3495,7 +3498,7 @@ async function leerCotArchivo(f,pend){
     }
     cotLeida={...c,archivo:f,hash:h,previo:yaProcesado(h,pend),pend};
     irATab('cot');render();
-  }catch(e){velo(false);toast('No se pudo leer: '+e.message);return !!pend}
+  }catch(e){velo(false);toastError(e,'No se pudo leer: ');return !!pend}
   velo(false);
   return true;
 }
@@ -3585,7 +3588,7 @@ async function guardarCotLeida(){
     cotLeida=null;
     toast(`Cotización ${folio} cargada · ${items.length} línea(s)`);
     render();
-  }catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  }catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 
@@ -3598,24 +3601,9 @@ async function leerReporteSAP(f,pend){
     psapLeido={...r,archivo:f,hash:h,previo:yaProcesado(h,pend),pend,fecha:(pend&&pend.subido)||hoyISO(),bodegaDe:{},grupos:[]};
     psAnalizar();
     irATab('oc');render();
-  }catch(e){velo(false);toast('No se pudo leer el reporte: '+e.message);return !!pend}
+  }catch(e){velo(false);toastError(e,'No se pudo leer el reporte: ');return !!pend}
   velo(false);
   return true;
-}
-function psDiferencias(o,ls){
-  const d=[];
-  ls.forEach(l=>{
-    const its=o.items.filter(i=>(l.codigo_sap&&String(i.codigo_sap)===String(l.codigo_sap))||normProd(i.producto)===normProd(l.producto));
-    if(!its.length){d.push(`${l.producto}: el cliente muestra ${num(l.por_entregar)} por entregar y la OC no tiene esa línea. No se agrega.`);return}
-    const nuestro=its.reduce((s,i)=>s+(+i.cantidad||0)-(+i.cantidad_despachada||0),0);
-    if(nuestro!==l.por_entregar)d.push(`${l.producto}: el cliente dice ${num(l.por_entregar)} por entregar y nosotros ${num(nuestro)}${(o.guias||[]).length?` (guías ${o.guias.join(', ')})`:''}.`);
-  });
-  o.items.forEach(i=>{
-    const pend=(+i.cantidad||0)-(+i.cantidad_despachada||0);
-    if(pend>0&&!ls.some(l=>(l.codigo_sap&&String(i.codigo_sap)===String(l.codigo_sap))||normProd(i.producto)===normProd(l.producto)))
-      d.push(`${i.producto}: nosotros tenemos ${num(pend)} por despachar y el cliente ya no lo muestra pendiente.`);
-  });
-  return d;
 }
 function psAnalizar(){
   const p=psapLeido;if(!p)return;
@@ -3623,20 +3611,22 @@ function psAnalizar(){
   p.lineas.forEach(l=>{
     const o=ocs.find(x=>String(x.folio)===l.doc_compras&&x.destino&&!x.bodega_por_confirmar);
     l.bod=l.bodega||p.bodegaDe[l.texto]||(o?o.destino:null);
+    const bo=!l.centro&&l.bod&&bodegas().find(x=>x.nombre===l.bod);
+    l.centroBod=bo&&bo.centros.find(c=>!/^PEND-/.test(c))||null;
   });
-  p.sinBodega=[...new Set(p.lineas.filter(l=>!l.bod).map(l=>l.texto||'(vacío)'))];
+  p.sinBodega=[...new Set(p.lineas.filter(l=>!l.bod&&!ocs.some(x=>String(x.folio)===l.doc_compras)).map(l=>l.texto||'(vacío)'))];
   const antes=Object.fromEntries((p.grupos||[]).map(g=>[g.folio,g]));
   const porFolio=new Map();
   p.lineas.forEach(l=>{if(!porFolio.has(l.doc_compras))porFolio.set(l.doc_compras,[]);porFolio.get(l.doc_compras).push(l)});
   p.grupos=[...porFolio].map(([folio,ls])=>{
     const o=ocs.find(x=>String(x.folio)===folio);
     if(o&&o.baja)return {folio,tipo:'baja',lineas:ls,oc:o};
-    if(o)return {folio,tipo:'existente',lineas:ls,oc:o,difs:psDiferencias(o,ls)};
+    if(o)return {folio,tipo:'existente',lineas:ls,oc:o};
     const m=new Map();
     ls.forEach(l=>{const k=(l.codigo_sap||l.producto)+'|'+l.precio_neto+'|'+(l.bod||'');
       if(m.has(k)){const x=m.get(k);x.cantidad+=l.cantidad;x.total+=l.cantidad*l.precio_neto}
       else m.set(k,{producto:l.producto,codigo_sap:l.codigo_sap,cantidad:l.cantidad,precio:l.precio_neto,
-        total:l.cantidad*l.precio_neto,unidad:l.unidad||null,centro:l.centro||l.texto||null,bodega:l.bod})});
+        total:l.cantidad*l.precio_neto,unidad:l.unidad||null,centro:l.centro||l.centroBod||l.texto||null,bodega:l.bod})});
     const items=[...m.values()].map((x,i)=>({...x,pos:i+1}));
     const resueltos=resolverItems(items);
     const guiasPrevias=emparejarGuiasPrevias(folio,resueltos);
@@ -3666,7 +3656,6 @@ function panelPSAP(){
   const p=psapLeido;if(!p)return '';
   const err=erroresPSAP(p);
   const nuevas=p.grupos.filter(g=>g.tipo==='nueva'),exist=p.grupos.filter(g=>g.tipo==='existente'),bajas=p.grupos.filter(g=>g.tipo==='baja');
-  const difs=exist.filter(g=>g.difs.length);
   const celdaCod=(g,r)=>r.estado==='existente'?`<span class="chip verde">${esc(r.codigo)}</span>`
     :r.estado==='guia'?`<span class="chip verde">${esc(r.codigo)}</span> <span class="small muted">de la guía</span>`
     :r.estado==='nuevo'?'<span class="chip ambar">producto nuevo</span>'
@@ -3685,7 +3674,7 @@ function panelPSAP(){
       <span class="folio mono">Pendientes SAP</span>
       <span class="chip ${err.length?'rojo':'verde'}">${err.length?'con observaciones':'todo cuadra'}</span>
       ${p.pend?'<span class="chip">de la cola</span>':''}
-      <span class="muted small">${p.lineas.length} línea(s) · ${nuevas.length} OC nueva(s) · ${exist.length} ya cargada(s)</span>
+      <span class="muted small">${p.lineas.length} línea(s) · ${nuevas.length} OC nueva(s) · ${exist.length} ya cargada(s), se ignoran</span>
     </div>
     ${p.sinBodega.map(t=>`<div class="grid3" style="margin-bottom:8px"><div><label>Centro "${esc(t)}"</label>
       <select onchange="psBodega(${jsq(t)},this.value)"><option value="">Elige la bodega…</option>${bodegasOrden().map(b=>`<option${p.bodegaDe[t]===b?' selected':''}>${esc(b)}</option>`).join('')}</select></div></div>`).join('')}
@@ -3694,8 +3683,6 @@ function panelPSAP(){
       <tr><th>Producto</th><th>Cód. SAP</th><th class="num">Cant.</th><th class="num">Precio</th><th>En el maestro</th></tr>
       ${g.resueltos.map(r=>`<tr><td class="trunc" title="${esc(r.producto)}">${esc(r.producto)}</td><td class="mono small">${esc(r.codigo_sap||'—')}</td><td class="num">${num(r.cantidad)}</td><td class="num">${clp(r.precio)}</td><td>${celdaCod(g,r)}</td></tr>`).join('')}
       </table>${guias(g)}`).join('')}
-    ${difs.length?`<div class="card" style="border-color:var(--ambar);margin-top:12px"><b>Diferencias con nuestras OC</b>
-      <ul style="margin:8px 0 0 16px">${difs.map(g=>g.difs.map(d=>`<li class="small">OC ${esc(g.folio)} · ${esc(d)}</li>`).join('')).join('')}</ul></div>`:''}
     ${bajas.length?`<p class="small muted mt-2">Dadas de baja, no se tocan: ${bajas.map(g=>esc(g.folio)).join(', ')}</p>`:''}
     ${err.length?`<div class="card" style="border-color:var(--rojo);margin-top:12px">
       <b class="c-rojo">No se puede guardar hasta resolver esto:</b>
@@ -3757,20 +3744,20 @@ async function guardarPSAP(){
       const r=resolverItems([{producto:l.producto,codigo_sap:l.codigo_sap}])[0];
       return r.estado==='existente'?r.codigo:null;
     };
-    const prev=new Map(((DB[ARCH.psap].data.registros)||[]).map(r=>[r.doc_compras+'|'+r.codigo,+r.cantidad_comprada||0]));
-    const ids=new Set();
-    const regs=p.lineas.filter(l=>l.por_entregar>0).map(l=>{
+    const anteriores=(DB[ARCH.psap].data.registros)||[];
+    const ids=new Set(anteriores.map(r=>r.id));
+    const regs=p.lineas.filter(l=>l.por_entregar>0&&creadas.includes(l.doc_compras)).map(l=>{
       const codigo=codigoDe(l);
       let id=`PSAP-${l.doc_compras}-${l.codigo_sap||codigo||l.fila}`;
       for(let n=2;ids.has(id);n++)id=`PSAP-${l.doc_compras}-${l.codigo_sap||codigo||l.fila}-${n}`;
       ids.add(id);
       return {id,fecha_doc:l.fecha_doc,codigo_sap:l.codigo_sap,producto:l.producto,codigo,doc_compras:l.doc_compras,
-        cantidad:l.cantidad,centro:l.centro||l.texto||null,bodega:l.bod||null,por_entregar:l.por_entregar,
-        precio_neto:l.precio_neto,cantidad_comprada:prev.get(l.doc_compras+'|'+codigo)||0};
+        cantidad:l.cantidad,centro:l.centro||l.centroBod||l.texto||null,bodega:l.bod||null,por_entregar:l.por_entregar,
+        precio_neto:l.precio_neto,cantidad_comprada:0};
     });
     if(creadas.length)DB[ARCH.hprec].data.actualizado=hoy;
-    Object.assign(DB[ARCH.psap].data,{registros:regs,actualizado:hoy,archivo_origen:ruta,
-      folios_reporte:[...new Set(p.lineas.map(l=>l.doc_compras))].sort()});
+    Object.assign(DB[ARCH.psap].data,{registros:[...anteriores,...regs],actualizado:hoy,archivo_origen:ruta,
+      folios_reporte:[...new Set([...(DB[ARCH.psap].data.folios_reporte||[]),...creadas])].sort()});
     const bd=DB[ARCH.bod].data,aliasNuevos=[];
     Object.entries(p.bodegaDe).forEach(([t,b])=>{
       const x=[...(bd.bodegas||[]),...(bd.excepcionales||[])].find(y=>y.nombre===b);
@@ -3797,7 +3784,7 @@ async function guardarPSAP(){
     psapLeido=null;
     toast(`Reporte cargado · ${regs.length} línea(s)`+(creadas.length?` · ${creadas.length} OC nueva(s)`:'')+(recon?` · ${recon} guía(s) reconciliada(s)`:'')+(adj?` · ${adj} línea(s) adjudicada(s)`:''));
     render();
-  }catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  }catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 
@@ -3934,7 +3921,7 @@ async function adjConfirmar(fe,oi){
   if(!usados.length){toast('Ya no hay saldo disponible en las cotizaciones candidatas.');render();return}
   velo(true,'Guardando la adjudicación…');
   try{await guardarArchivo(ARCH.adj,`OC ${folio}: línea "${li.producto}" adjudicada a ${[...new Set(usados.map(u=>u.cot.folio))].join(', ')}`);
-    toast('Línea adjudicada');render()}catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+    toast('Línea adjudicada');render()}catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 async function adjSinCotizacion(fe,oi){
@@ -3943,7 +3930,7 @@ async function adjSinCotizacion(fe,oi){
   adjDescartes().push({oc:folio,oc_idx:oi,fecha:hoyISO()});
   velo(true);
   try{await guardarArchivo(ARCH.adj,`OC ${folio}: línea ${oi+1} confirmada sin cotización`);render()}
-  catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 async function adjQuitarLinea(fe,oi){
@@ -3955,7 +3942,7 @@ async function adjQuitarLinea(fe,oi){
   if(d.registros.length+d.descartes.length===antes)return;
   velo(true);
   try{await guardarArchivo(ARCH.adj,`OC ${folio}: línea ${oi+1} desvinculada (saldo restituido)`);render()}
-  catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 function cotPorId(id){return DB[ARCH.cot].data.cotizaciones.find(c=>c.id===id)}
@@ -4115,7 +4102,7 @@ async function borrarCot(id){
     await cerrarLote();
     if(c.archivo)await borrarArchivoRepo(c.archivo,`Borrado documento de cotización ${c.folio}`);
     toast('Cotización eliminada');render();
-  }catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  }catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 /* Rechazar pide confirmación y deja un Deshacer PERMANENTE mientras siga rechazada (Jefe, 31-07-2026).
@@ -4128,7 +4115,7 @@ async function rechazarCot(id){
     confirmar:'Marcar rechazada',peligro:true}))return;
   c.estado='rechazada';velo(true);
   try{await guardarArchivo(ARCH.cot,`Cotización ${c.folio} rechazada`);render()}
-  catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 async function deshacerRechazoCot(id){
@@ -4136,7 +4123,7 @@ async function deshacerRechazoCot(id){
   c.estado='abierta';velo(true);
   try{await guardarArchivo(ARCH.cot,`Cotización ${c.folio}: rechazo deshecho, vuelve a abierta`);
     toast('Rechazo deshecho');render()}
-  catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 /* Los folios de Facto suben junto con la fecha, sin excepción. Si una cotización está
@@ -4168,7 +4155,7 @@ async function cerrarCot(id){
     confirmar:'Cerrar'}))return;
   c.estado='cerrada';velo(true);
   try{await guardarArchivo(ARCH.cot,`Cotización ${c.folio} cerrada`);render()}
-  catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 /* ══════ RECOTIZACIÓN ══════
@@ -4236,14 +4223,14 @@ async function guardarRecot(id){
     await guardarArchivo(ARCH.cot,`Recotización: ${c.folio}${cambioF?` con fecha ${f}`:''}${vieja?` reemplaza a ${vieja.folio}`:''}`);
     toast(`${c.folio} actualizada${vieja?`; ${vieja.folio} cerrada`:''}.`);
     render();
-  }catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  }catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 async function reabrirCot(id){
   const c=DB[ARCH.cot].data.cotizaciones.find(x=>x.id===id);if(!c)return;
   c.estado='abierta';velo(true);
   try{await guardarArchivo(ARCH.cot,`Cotización ${c.folio} reabierta`);render()}
-  catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 
@@ -4352,7 +4339,7 @@ function rOC(){
       <table class="tprod tarjetas compacta" style="margin-top:12px;min-width:940px"><colgroup><col style="width:12em"><col style="width:8ch"><col style="width:10ch"><col style="width:9ch"><col style="width:10ch"><col style="width:9ch"><col style="width:16ch"></colgroup><tr><th>Producto</th><th class="num">Pedido</th><th class="num">P. unit.</th><th class="num">Comprado</th><th class="num">Despachado</th><th class="num">Pend. desp.</th><th>Guía de despacho</th></tr>
       ${o.items.map((i,ix)=>{const comp=+i.cantidad_comprada||0;
         const pend=(+i.cantidad||0)-(+i.cantidad_despachada||0);
-        return `<tr${pend>0&&!o.baja?' class="fila-pend"':''}><td class="trunc nombre" title="${esc(i.producto)}">${esc(i.producto)}</td><td class="num">${num(i.cantidad)}</td><td class="num">${clp(i.precio_unitario)}</td><td class="num" style="${comp<i.cantidad&&!o.baja?'color:var(--rojo);font-weight:600':''}">${num(comp)}</td><td class="num">${num(i.cantidad_despachada||0)}</td><td class="num fw-6">${num(pend)}</td><td>${celdaGuiasOC(o,i)}</td><td class="num cant-corta">${num(i.cantidad)}</td></tr>`}).join('')}</table>
+        return `<tr${o.baja?'':pend>0?' class="fila-pend"':+i.cantidad>0?' class="fila-liquidada"':''}><td class="trunc nombre" title="${esc(i.producto)}">${esc(i.producto)}</td><td class="num">${num(i.cantidad)}</td><td class="num">${clp(i.precio_unitario)}</td><td class="num" style="${comp<i.cantidad&&!o.baja?'color:var(--rojo);font-weight:600':''}">${num(comp)}</td><td class="num">${num(i.cantidad_despachada||0)}</td><td class="num fw-6">${num(pend)}</td><td>${celdaGuiasOC(o,i)}</td><td class="num cant-corta">${num(i.cantidad)}</td></tr>`}).join('')}</table>
       ${o.compras?.length?`<p class="small muted mt-2">Compras: ${o.compras.map(c=>`<span class="mono">${fFecha(c.fecha)}</span> ${esc(c.proveedor||'s/proveedor')} (${c.items.map(i=>`${esc(i.producto)} ×${num(i.cantidad)}`).join(', ')})`).join(' · ')}</p>`:''}
       ${o.guias?.length?`<p class="small muted mt-2">Guías: <span class="mono">${o.guias.map(esc).join(', ')}</span></p>`:''}
       ${o.archivo?`<p class="small"><a href="#" onclick="event.preventDefault();descargarArchivo(${jsq(o.archivo)})">Descargar documento</a></p>`:''}
@@ -4407,7 +4394,7 @@ async function borrarOC(fe){
     if(comprasBod.length)await guardarArchivo(ARCH.inv,`Inventario: reverso por baja de OC ${folio}`);
     await cerrarLote();
     toast(`OC ${folio} dada de baja`);render();
-  }catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  }catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 async function borrarGuia(numero){
@@ -4459,7 +4446,7 @@ async function borrarGuia(numero){
     if(hoja)await guardarArchivo(ARCH.hr,`${hrLbl(hrTipo(hoja))} N°${hoja.numero}: quitada la guía N°${numero}, pendiente de regenerar`);
     await cerrarLote();
     toast(`Guía N°${numero} eliminada y cantidades devueltas`);render();
-  }catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  }catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 function toggleCompra(fe){
@@ -4516,7 +4503,7 @@ async function guardarCompra(fe){
     await guardarArchivo(o.origen==='oc'?ARCH.oc:ARCH.psap,`OC ${folio}: compra registrada${prov?' ('+prov+')':''}`);
     if(aBodega)await guardarArchivo(ARCH.inv,`Inventario: ingreso por compra OC ${folio}`);
     toast('Compra registrada'+(sobra>0?` · ${num(sobra)} sobre lo pedido quedan como stock libre`:''));render();
-  }catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  }catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 
@@ -4771,7 +4758,7 @@ async function guardarMoverGuia(numero){
     await cerrarLote();
     toast(`Guía N°${numero} ${creada?`en el NUEVO ${destLbl} N°${destNum} (${fFecha(hNueva.fecha_envio)})`:`movida a ${destLbl} N°${destNum}`}${aviso}. Documento pendiente de regenerar.`);
     render();
-  }catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  }catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 
@@ -4791,7 +4778,7 @@ async function conformarGuia(numero){
   g.conforme=true;g.fecha_conforme=hoyISO();
   velo(true,'Confirmando…');
   try{await guardarArchivo(ARCH.guias,`Guía N°${numero} conforme`);toast(`Guía N°${numero} conforme`);render()}
-  catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 const SIN_STOCK={merma:'Merma: producto perdido o roto',faltante:'Faltante: el proveedor entregó menos de lo comprado'};
@@ -4893,7 +4880,7 @@ async function guardarRectificacion(numero){
     const porComprar=detalle.filter(d=>SIN_STOCK[d.motivo]).reduce((s,d)=>s+d.cantidad,0);
     toast(`Guía N°${numero} rectificada`+(porComprar>0?` · ${num(porComprar)} vuelven a estar por comprar`:''));
     render();
-  }catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  }catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 /* ===== Anular una rectificación (Jefe, 20-08-2026) =====
@@ -4986,7 +4973,7 @@ async function anularRectificacion(numero,idx){
     await cerrarLote();
     toast(`Rectificación anulada · la guía N°${numero} vuelve a su estado anterior`);
     render();
-  }catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  }catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 /* Ingreso de compra DESPUÉS de la guía (via de excepción, no el flujo normal).
@@ -5046,7 +5033,7 @@ async function guardarCompraFaltante(numero){
     if(aBodega)await guardarArchivo(ARCH.inv,`Inventario: ingreso por compra posterior a guía N°${numero}`);
     await cerrarLote();
     toast('Compra registrada'+(sobra>0?` · ${num(sobra)} sobre lo pedido quedan como stock libre`:''));render();
-  }catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  }catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 /* ================= Edición de documentos ya cargados =================
@@ -5156,7 +5143,7 @@ async function guardarEditOC(fe){
     if(tocaGuias)await guardarArchivo(ARCH.guias,`Guías actualizadas: OC ${folio} renumerada a ${nuevoFolio}`);
     await cerrarLote();
     toast('OC actualizada');render();
-  }catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  }catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 
@@ -5435,16 +5422,9 @@ function hgParsearGuia(lineas){
     if(obs.length)g.observaciones=obs[0];
   }
   if(!g.destino_texto&&g.observaciones)g.destino_texto=hgPrimeraCol(g.observaciones);
-  // Los retiros no traen chofer ni patente: el cliente manda a alguien distinto cada vez
-  // y no es dato nuestro. No es un error, es la señal de que esa guía va a un Resumen de
-  // Retiros. Solo se avisa como dato faltante cuando falta UNO de los dos, que sí es raro.
-  if(!g.chofer&&!g.patente)g.avisos.push('Sin chofer ni patente: es lo normal en un retiro del cliente');
-  else if(!g.chofer)g.avisos.push('Trae patente pero no chofer: revísalo');
-  else if(!g.patente)g.avisos.push('Trae chofer pero no patente: revísalo');
-
   const mNeto=/Monto Neto\s{2,}\$\s?([\d.]+)/i.exec(todo);   if(mNeto)g.neto=hgNum(mNeto[1]);
   const mIva=/IVA\s*19%\s{2,}\$\s?([\d.]+)/i.exec(todo);     if(mIva)g.iva=hgNum(mIva[1]);
-  const mTot=/^\s*Total\s{2,}\$\s?([\d.]+)/im.exec(todo);    if(mTot)g.total=hgNum(mTot[1]);
+  const mTot=/(?:^|\s{2,})Total\s{2,}\$\s?([\d.]+)\s*$/im.exec(todo); if(mTot)g.total=hgNum(mTot[1]);
 
   // Ítems: entre el encabezado de la tabla y la fila de referencias
   let ini=txt.findIndex(t=>/Servicio\/Producto/i.test(t));
@@ -5786,22 +5766,11 @@ async function leerGuiaPDF(inp){
     if(!g.observaciones&&mObs)g.observaciones=mObs[1].replace(/\b(?:Total|IVA\s*\d+%|Monto\s+(?:Neto|Exento))\s*\$?[\d.]*/gi,' ').replace(/\s+/g,' ').trim()||null;
     if(/RETIR/i.test(g.observaciones||''))g.es_retiro=true;
     else if(/\bDESP/i.test(g.observaciones||''))g.es_retiro=false;
-    if(g.es_retiro===true)g.avisos.push('El documento dice que la retira el cliente: asígnala a un Resumen de Retiros');
-    if(!bodegasOrden().includes(g.destino)){g.avisos.push(`Destino no reconocido: "${g.destino_texto||''}"`);g.destino=''}
-    if(!oc)g.avisos.push(resp.origen==='sap'
-      ? `Falta el documento de la OC ${g.oc}, pero el folio viene en el reporte de Pendientes SAP y los productos se emparejaron contra él. Puedes guardar.`
-      : `La OC ${g.oc||'(sin folio)'} no está en el sistema ni en el reporte de Pendientes SAP: la guía quedará marcada como pendiente`);
-    /* El panel de revisión arma su desplegable de productos con `doc`. Antes se guardaba aquí
-       la OC cargada y nada más: cuando la OC solo existía en el reporte de Pendientes SAP, el
-       desplegable quedaba VACÍO y el producto ya reconocido no aparecía por ninguna parte —
-       el ítem se veía como "sin asignar" aunque internamente estuviera resuelto (guía 1588:
-       el visicooler calzaba con NOV-0093 por precio y aun así la pantalla no lo mostraba).
-       `oc` se conserva aparte porque el guardado imputa el despacho a la OC de verdad, y a un
-       registro del reporte no se le puede imputar nada. */
+    if(!bodegasOrden().includes(g.destino))g.destino='';
     _gLeida={g,oc,doc:resp.doc,origen_doc:resp.origen,file,hash:h};
     velo(false);render();
     setTimeout(()=>{const e=document.getElementById('gl-panel');if(e)e.scrollIntoView({behavior:'smooth',block:'center'})},60);
-  }catch(e){velo(false);toast('No pude leer la guía: '+e.message)}
+  }catch(e){velo(false);toastError(e,'No pude leer la guía: ')}
   inp.value='';
 }
 function cancelarGuiaLeida(){_gLeida=null;render()}
@@ -5812,6 +5781,24 @@ function guiaDescuadre(g){
   return Math.abs(suma-g.neto)>1?g.neto-suma:0;
 }
 function glCab(campo,v){if(_gLeida)_gLeida.g[campo]=v}
+function glOC(v){
+  if(!_gLeida)return;
+  const folio=String(v||'').trim(), oc=DB[ARCH.oc].data.ordenes.find(o=>String(o.folio)===folio);
+  if(oc&&oc.baja){toast(avisoBaja(oc));render();return}
+  const g=_gLeida.g, resp=docDeRespaldo(folio);
+  g.oc=folio||null;
+  hgResolverContraOC(g,resp.doc);
+  if(resp.origen==='sap')g.resuelta_con='sap';else delete g.resuelta_con;
+  Object.assign(_gLeida,{oc,doc:resp.doc,origen_doc:resp.origen});
+  render();
+}
+function estadoOCGuia(){
+  const g=_gLeida.g;
+  if(!g.oc)return ['rojo','Sin folio de OC'];
+  if(_gLeida.oc)return ['verde',`OC ${g.oc} cargada`];
+  if(_gLeida.origen_doc==='sap')return ['ambar',`OC ${g.oc} sin cargar · está en Pendientes SAP`];
+  return ['rojo',`OC ${g.oc} sin cargar`];
+}
 function glBodega(v){
   if(!_gLeida)return;const g=_gLeida.g;
   if(v==='__otra__'){g.bodega_por_confirmar=true;g.destino=''}
@@ -5824,35 +5811,34 @@ function glBodegaManual(t){if(!_gLeida)return;_gLeida.g.destino=String(t||'').tr
 function panelGuiaLeida(){
   if(!_gLeida)return '';
   const g=_gLeida.g, oc=_gLeida.oc, doc=_gLeida.doc||oc;
-  const MATCH={precio:['verde','emparejada por precio con la OC'],nombre:['ambar','emparejada solo por nombre'],
-    ambiguo:['rojo','varias líneas de la OC calzan: elige tú'],sin_match:['rojo','no calza con ninguna línea de la OC'],
-    sin_oc:['rojo','la OC no está en el sistema ni en el reporte de Pendientes SAP']};
-  const fuente=_gLeida.origen_doc==='sap'?'reporte de Pendientes SAP':'orden de compra';
+  const MATCH={precio:['verde','por precio'],nombre:['ambar','por nombre'],
+    ambiguo:['rojo','varias opciones'],sin_match:['rojo','sin pareja en la OC']};
+  const est=estadoOCGuia();
   const opciones=it=>{
     const usados=g.items.filter(x=>x!==it&&x.codigo).map(x=>x.codigo);
     const ls=(doc?doc.items:[]).map(x=>`<option value="${esc(x.codigo)}"${it.codigo===x.codigo?' selected':''}${usados.includes(x.codigo)?' disabled':''}>${esc(x.producto)} · ${num(x.cantidad)} @ ${clp(x.precio_unitario)}</option>`).join('');
     return `<option value="">— sin asignar —</option>${ls}<option value="__nuevo__"${it.codigo==='__nuevo__'?' selected':''}>No está en la OC: usar el nombre de la guía</option>`;
   };
   return `<div id="gl-panel" class="form revision">
-    <b class="fs-sm">Revisar la guía N°${esc(g.numero||'?')} antes de guardar</b>
-    <p class="small muted">Al confirmar se descuenta inventario.
-      ${doc?`Los productos se emparejaron contra la <b>${esc(fuente)}</b> ${esc(g.oc||'')}.`:''}</p>
-    ${g.avisos.length?`<div class="chip ambar" style="display:block;white-space:normal;margin:8px 0">${g.avisos.map(esc).join(' · ')}</div>`:''}
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px">
+      <b class="fs-sm">Guía N°${esc(g.numero||'?')}</b>
+      <span class="chip ${est[0]}">${esc(est[1])}</span>
+    </div>
     ${(()=>{const d=guiaDescuadre(g);return d?`<div class="card" style="border-color:var(--rojo);margin:8px 0">
-      <b class="c-rojo">Esta guía no se puede guardar: las líneas no suman el neto</b>
-      <p class="small mt-2">Las líneas leídas suman ${clp(g.neto-d)} y el neto del documento es ${clp(g.neto)}: ${d>0?`faltan ${clp(d)}`:`sobran ${clp(-d)}`}. El lector no tomó bien alguna línea del documento. Si corregiste una cantidad a mano, revísala; si no, súbela a la cola de guías para que la procese el administrador.</p>
+      <b class="c-rojo">Las líneas no suman el neto</b>
+      <p class="small mt-2">Suman ${clp(g.neto-d)} y el neto es ${clp(g.neto)}. Corrige la cantidad o sube la guía a la cola.</p>
     </div>`:''})()}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
       <div><label>N° Guía</label><input value="${esc(g.numero||'')}" onchange="glCab('numero',this.value)"></div>
       <div><label>Fecha</label><input type="date" value="${esc(g.fecha||'')}" onchange="glCab('fecha',this.value)"></div>
-      <div><label>Folio OC</label><input value="${esc(g.oc||'')}" onchange="glCab('oc',this.value)"></div>
+      <div><label>Folio OC</label><input value="${esc(g.oc||'')}" onchange="glOC(this.value)"></div>
       <div><label>Destino</label>${selectorBodega(g.destino,g.bodega_por_confirmar,'glBodega')}</div>
       <div><label>Chofer</label><input value="${esc(g.chofer||'')}" onchange="glCab('chofer',this.value)"></div>
       <div><label>Patente</label><input value="${esc(g.patente||'')}" onchange="glCab('patente',this.value)"></div>
     </div>
     <table class="mt-3"><tr><th>Producto en la guía</th><th class="num">Cant.</th><th class="num">Precio</th><th>Producto del sistema</th></tr>
-    ${g.items.map((it,i)=>{const m=MATCH[it.match]||MATCH.sin_match;return `<tr>
-      <td class="trunc" title="${esc(it.nombre_guia)}">${esc(it.nombre_guia)}<br><span class="chip ${m[0]} small" title="${esc(m[1])}">${esc(it.match||'—')}</span></td>
+    ${g.items.map((it,i)=>{const m=MATCH[it.match];return `<tr>
+      <td class="trunc" title="${esc(it.nombre_guia)}">${esc(it.nombre_guia)}${m?`<br><span class="chip ${m[0]} small">${esc(m[1])}</span>`:''}</td>
       <td class="num"><input style="width:70px" value="${esc(String(it.cantidad))}" onchange="glSet(${i},'cantidad',+this.value||0)"></td>
       <td class="num mono">${clp(it.precio_unitario)}</td>
       <td><select onchange="glSet(${i},'codigo',this.value)">${opciones(it)}</select></td></tr>`}).join('')}
@@ -5873,7 +5859,7 @@ async function guardarGuiaLeida(){
   const sin=g.items.filter(i=>!i.codigo);
   if(sin.length){toast(`Falta asignar ${sin.length} línea(s) a un producto del sistema.`);return}
   if(!await confirmar({titulo:`Guardar la guía N°${g.numero}`,
-    texto:`Se descontarán ${g.items.length} línea(s) del inventario y se sumarán al despachado de la OC ${g.oc}.\nQuedará sin fecha de envío hasta que la asignes a una Hoja de Ruta o a un Resumen de Retiros.`,
+    texto:`Se descuentan ${g.items.length} línea(s) del inventario${oc?` y se suman al despachado de la OC ${g.oc}`:''}.`,
     confirmar:'Guardar'}))return;
   velo(true,'Guardando la guía…');
   try{
@@ -5935,7 +5921,7 @@ async function guardarGuiaLeida(){
     _gLeida=null;
     toast(`Guía N°${g.numero} cargada. Asígnala a una Hoja de Ruta o a un Resumen de Retiros.`);
     render();
-  }catch(e){if(e.message!=='conflicto')toast('Error al guardar: '+e.message)}
+  }catch(e){if(e.message!=='conflicto')toastError(e,'Error al guardar: ')}
   velo(false);
 }
 function formLeerGuia(){
@@ -6120,7 +6106,7 @@ async function generarDocumento(tipo,numero){
     render();
   }catch(e){
     velo(false);
-    toast('No se pudo generar: '+e.message);
+    toastError(e,'No se pudo generar: ');
   }
 }
 const COL_PLANTILLA=['Código NOV','Producto','Cantidad'];
@@ -6138,7 +6124,7 @@ async function descargarPlantillaInv(){
     XLSX.utils.book_append_sheet(wb,ws,'Inventario');
     XLSX.writeFile(wb,`Inventario_Novetec_${hoyISO()}.xlsx`);
     toast(`Plantilla descargada con ${filas.length} productos.`);
-  }catch(e){toast('Error: '+e.message)}
+  }catch(e){toastError(e)}
   velo(false);
 }
 /* Busca la columna por encabezado, tolerando variantes de redacción */
@@ -6191,7 +6177,7 @@ async function cargarPlantillaInv(){
     const XLSX=await cargarXLSX();
     const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
     plan=planInventario(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}));
-  }catch(e){velo(false);toast('Error: '+e.message);return}
+  }catch(e){velo(false);toastError(e);return}
   velo(false);
   if(!plan.cambios.length&&!plan.nuevos.length){toast('La planilla no trae ningún cambio de stock.');return}
   if(!await confirmarPlantillaInv(plan))return;
@@ -6214,7 +6200,7 @@ async function cargarPlantillaInv(){
     await guardarArchivo(ARCH.inv,`Inventario por planilla: ${plan.cambios.length} ajuste(s), ${plan.nuevos.length} producto(s) nuevo(s)`);
     toast(`Inventario cargado: ${plan.cambios.length} ajuste(s) y ${plan.nuevos.length} producto(s) nuevo(s).`);
     render();
-  }catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  }catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 /* Resumen antes de escribir: la carga es directa, pero conviene ver qué va a cambiar por si
@@ -6302,7 +6288,7 @@ async function ingresoInv(){
   await guardarMaestroSiNuevo();
   velo(true);
   try{await guardarArchivo(ARCH.inv,`Inventario: ingreso ${nombre} (+${cant})`);toast('Ingreso registrado');render()}
-  catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 /* ELIMINAR PRODUCTO DEL INVENTARIO — DESACTIVADO por orden de Jefe (22-07-2026): la lista de
@@ -6318,7 +6304,7 @@ async function borrarProd(nombre){
   inv.movimientos.push({fecha:hoyISO(),tipo:'ajuste',producto:nombre,cantidad:-p.cantidad,referencia:'Producto eliminado del inventario'});
   velo(true,'Eliminando…');
   try{await guardarArchivo(ARCH.inv,`Inventario: producto "${nombre}" eliminado`);toast('Producto eliminado');render()}
-  catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 async function ajusteInv(nombre){
@@ -6339,7 +6325,7 @@ async function ajusteInv(nombre){
   inv.movimientos.push({fecha:hoyISO(),tipo:'ajuste',producto:nombre,cantidad:dif,referencia:'Ajuste manual'});
   velo(true);
   try{await guardarArchivo(ARCH.inv,`Inventario: ajuste ${nombre} a ${nv}`);toast('Ajuste guardado');render()}
-  catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 
@@ -6361,7 +6347,7 @@ async function agregarInv(nombre){
   velo(true);
   try{await guardarArchivo(ARCH.inv,`Inventario: ingreso ${nombre} +${cant}`);
     toast(`${nombre}: +${num(cant)} · stock ${num(p.cantidad)}`);render()}
-  catch(e){if(e.message!=='conflicto')toast('Error: '+e.message)}
+  catch(e){if(e.message!=='conflicto')toastError(e)}
   velo(false);
 }
 

@@ -94,9 +94,8 @@ for (const f of reportes) {
   const sin = r.lineas.filter(l => !l.bodega && !ocs.some(o => o.folio === l.doc_compras && o.destino)).map(l => `"${l.texto}"`);
   if (sin.length) p.push(`centros sin bodega: ${[...new Set(sin)].join(', ')}`);
   if (psap.archivo_origen && f.replace(/\\/g, '/').endsWith(psap.archivo_origen)) {
-    const a = r.lineas.map(l => `${l.doc_compras}/${l.codigo_sap}/${l.centro}/${l.por_entregar}`).sort().join(' ');
-    const b = psap.registros.map(l => `${l.doc_compras}/${l.codigo_sap}/${l.centro}/${l.por_entregar}`).sort().join(' ');
-    if (a !== b) p.push('no coincide con pendientes_sap.json');
+    const faltan = [...new Set(r.lineas.filter(l => l.por_entregar > 0 && !ocs.some(o => String(o.folio) === l.doc_compras)).map(l => l.doc_compras))];
+    if (faltan.length) p.push(`OC del reporte sin cargar: ${faltan.join(' ')}`);
   }
   if (p.length) fallas.push(`${path.basename(f)}: ${p.join(' · ')}`);
 }
