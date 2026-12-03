@@ -2358,6 +2358,9 @@ function consolidadoConfirmado(lineas){
 }
 let panelSort={campo:'producto',dir:1};
 function sortPanel(campo){if(panelSort.campo===campo)panelSort.dir*=-1;else panelSort={campo,dir:1};render()}
+let resSort={campo:null,dir:1};
+function sortResumen(campo){if(resSort.campo===campo)resSort.dir*=-1;else resSort={campo,dir:campo==='producto'||campo==='bodega'?1:-1};render()}
+function iconoOrden(s,campo){return s.campo===campo?(s.dir>0?' <i class="ph ph-sort-ascending fs-xs"></i>':' <i class="ph ph-sort-descending fs-xs"></i>'):''}
 /* SEMÁFORO SUPERIOR DEL PANEL — DESACTIVADO por orden de Jefe (22-07-2026).
    El código se conserva completo aquí. Para REACTIVARLO basta con agregar `${semStripHTML()}`
    al inicio del template que retorna rPanel(). */
@@ -2419,13 +2422,20 @@ function rPanel(){
   const ocultos=DB[ARCH.conf].data.resumen_ocultos||[];
   const cons=consTodo.filter(c=>!(c.porComprar<=0&&ocultos.includes(c.k)));
   const nOcultos=consTodo.length-cons.length;
+  if(resSort.campo){const k=resSort.campo,ord=bodegasOrden();
+    const posB=c=>Math.min(...[...c.bodegas].map(b=>{const i=ord.indexOf(b);return i<0?ord.length:i}),ord.length);
+    const nom=(a,b)=>String(a.producto).localeCompare(String(b.producto),'es');
+    cons.sort((a,b)=>k==='producto'?nom(a,b)*resSort.dir
+      :k==='bodega'?((posB(a)-posB(b))*resSort.dir||nom(a,b))
+      :((+a[k]||0)-(+b[k]||0))*resSort.dir)}
+  const thR=(lbl,campo,cls='',extra='')=>`<th class="${cls}"${extra} style="cursor:pointer;user-select:none" onclick="sortResumen('${campo}')">${lbl}${iconoOrden(resSort,campo)}</th>`;
 
   /* ZONA SUPERIOR: resumen consolidado solo de confirmado (OC + Pendientes SAP) */
   const zonaResumen=`
   <h2>Resumen consolidado</h2>
   ${cons.length?`<div class="card scroll-x"><table class="tprod tarjetas" style="min-width:540px">
     <colgroup><col><col style="width:8ch"><col style="width:8ch"><col style="width:7ch"><col style="width:14ch"></colgroup>
-    <tr><th>Producto</th><th class="num" data-corto="Total">Total a despachar</th><th class="num">Pendiente</th><th class="num">Stock</th><th class="num">Compra</th></tr>
+    <tr><th style="user-select:none"><span style="cursor:pointer" onclick="sortResumen('producto')">Producto${iconoOrden(resSort,'producto')}</span> <span class="muted">·</span> <span style="cursor:pointer" onclick="sortResumen('bodega')">Bodega${iconoOrden(resSort,'bodega')}</span></th>${thR('Total a despachar','cantidad','num',' data-corto="Total"')}${thR('Pendiente','pendiente','num')}${thR('Stock','stock','num')}${thR('Compra','porComprar','num')}</tr>
     ${cons.map(c=>`<tr class="${c.porComprar<=0?'fila-comprada':(c.comprada>0?'fila-comprada-parcial':'')}" title="${c.porComprar<=0?'Comprado':(c.comprada>0?`Comprado en parte: ${num(c.comprada)} de ${num(c.cantidad)}`:'Sin comprar')}">
       <td class="trunc" title="${esc(c.producto)} — ${esc([...c.bodegas].join(', '))}">${medidaPendiente(c.codigo)?'<i class="ph ph-ruler aviso-medida" title="El documento no especifica la medida o la talla: confirmar antes de despachar"></i>':''}${esc(c.producto)}<span class="small muted sep">${esc([...c.bodegas].join(' · '))}</span></td>
       <td class="num">${num(c.cantidad)}</td>
