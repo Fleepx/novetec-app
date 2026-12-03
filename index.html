@@ -11,19 +11,19 @@
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2">
 <link rel="manifest" href="manifest.webmanifest?v=3">
-<meta name="theme-color" content="#16232E">
+<meta name="theme-color" content="#00403F">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
   /* Tema claro (por defecto) */
-  --ink:#16232E; --texto:#16232E; --paper:#F1F3F5; --card:#FFFFFF; --line:#D5DBE1; --muted:#5D6B77;
-  --barra:#16232E; --btn-bg:#16232E; --btn-fg:#FFFFFF; --btn-bg-h:#0E1820;
-  --campo:#FFFFFF; --hover:#EEF3F7; --sub-bg:#FAFBFC;
+  --ink:#16232E; --texto:#16232E; --paper:#F7F6F1; --card:#FFFFFF; --line:#DCD9CF; --muted:#5C6770;
+  --barra:#00403F; --btn-bg:#00605F; --btn-fg:#FFFFFF; --btn-bg-h:#004B4A;
+  --campo:#FFFFFF; --hover:#EFEEE7; --sub-bg:#FBFAF7; --foco:#00605F;
   --rojo:#C7392F; --rojo-bg:#FBEAE8; --ambar:#B57708; --ambar-bg:#FCF3E1;
-  --verde:#2E7D4F; --verde-bg:#E7F3EC; --gris-bg:#EAEDF0; --vencida:#7A1F17;
-  --marca:var(--btn-bg); --radius:8px; --mono:'Geist Mono',ui-monospace,monospace; --sans:'Manrope',system-ui,-apple-system,sans-serif;
+  --verde:#2E7D4F; --verde-bg:#E7F3EC; --gris-bg:#ECEAE3; --vencida:#7A1F17;
+  --marca:#E1B435; --radius:4px; --mono:'Geist Mono',ui-monospace,monospace; --sans:'Manrope',system-ui,-apple-system,sans-serif;
   /* Escala tipográfica (guía Learn UI Design, diseño interaction-heavy).
      16px es el piso del cuerpo y de TODOS los campos: bajo eso iOS hace zoom al tocarlos.
      --escala la controla el botón de zoom de la barra superior (1 · 1,15 · 1,3). */
@@ -34,11 +34,11 @@
 }
 /* Tema oscuro */
 html[data-tema="oscuro"]{
-  --ink:#E4EBF1; --texto:#E4EBF1; --paper:#181818; --card:#1F1F1F; --line:#313131; --muted:#9B9B9B;
-  --barra:#000000; --btn-bg:#E4EBF1; --btn-fg:#181818; --btn-bg-h:#FFFFFF;
-  --campo:#181818; --hover:#272727; --sub-bg:#181818;
+  --ink:#E6ECEA; --texto:#E6ECEA; --paper:#131918; --card:#1A2120; --line:#2B3432; --muted:#97A3A0;
+  --barra:#00201F; --btn-bg:#5CC6C0; --btn-fg:#0F1716; --btn-bg-h:#86D6D1;
+  --campo:#131918; --hover:#222B29; --sub-bg:#131918; --foco:#E1B435;
   --rojo:#F0897D; --rojo-bg:#3B1D19; --ambar:#E0A94D; --ambar-bg:#352712;
-  --verde:#6FCB95; --verde-bg:#123021; --gris-bg:#272727; --vencida:#5E1811;
+  --verde:#6FCB95; --verde-bg:#123021; --gris-bg:#232B29; --vencida:#5E1811;
 }
 html[data-tema="oscuro"] #splash img{filter:brightness(1.08)}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -89,8 +89,8 @@ h1,h2,h3{text-wrap:balance}
 body{font-family:var(--sans);background:var(--paper);color:var(--texto);font-size:var(--fs-base);line-height:1.55;-webkit-font-smoothing:antialiased}
 header{background:var(--barra);color:#fff;padding:12px 24px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header h1{font-size:16px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
-header .sub{font-family:var(--mono);font-size:var(--fs-sm);color:rgba(255,255,255,.66);letter-spacing:.02em}
-header .conn{font-family:var(--mono);font-size:var(--fs-xs);color:rgba(255,255,255,.66);cursor:pointer;text-decoration:underline dotted}
+header .sub{font-family:var(--sans);font-size:var(--fs-sm);color:rgba(255,255,255,.66);letter-spacing:.02em}
+header .conn{font-family:var(--sans);font-size:var(--fs-xs);color:rgba(255,255,255,.66);cursor:pointer;text-decoration:underline dotted}
 /* Acciones de la barra: botones redondos */
 .hacciones{margin-left:auto;display:flex;align-items:center;gap:12px}
 .hbtn{width:38px;height:38px;flex:none;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#E4EBF1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;overflow:hidden;position:relative;transition:background 300ms cubic-bezier(0.32,0.72,0,1),border-color 300ms cubic-bezier(0.32,0.72,0,1)}
@@ -103,7 +103,7 @@ header .conn{font-family:var(--mono);font-size:var(--fs-xs);color:rgba(255,255,2
 .hbtn.aj-cerrar:hover{background:var(--hover);border-color:var(--line)}
 .paletas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media(max-width:480px){.paletas{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.pal{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--texto);font-family:var(--sans);font-size:var(--fs-sm);font-weight:600;cursor:pointer;text-align:left;transition:border-color 300ms cubic-bezier(0.32,0.72,0,1),transform 300ms cubic-bezier(0.32,0.72,0,1)}
+.pal{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px;border:1.5px solid var(--line);border-radius:4px;background:var(--card);color:var(--texto);font-family:var(--sans);font-size:var(--fs-sm);font-weight:600;cursor:pointer;text-align:left;transition:border-color 300ms cubic-bezier(0.32,0.72,0,1),transform 300ms cubic-bezier(0.32,0.72,0,1)}
 .pal:hover{border-color:var(--muted)}
 .pal:active{transform:scale(0.98)}
 .pal.on{border-color:var(--btn-bg);box-shadow:0 0 0 1px var(--btn-bg)}
@@ -111,11 +111,11 @@ header .conn{font-family:var(--mono);font-size:var(--fs-xs);color:rgba(255,255,2
 .pal-muestra span{width:24px;height:24px;border-radius:9999px;border:1px solid rgba(127,127,127,.25)}
 .aj-color{display:flex;align-items:center;gap:12px;margin-top:12px}
 .aj-color input{width:48px;height:40px;padding:2px;cursor:pointer;flex:none}
-.seg{display:flex;padding:4px;gap:4px;border:1px solid var(--line);border-radius:8px;background:var(--sub-bg)}
-.seg button{flex:1;padding:8px 12px;border:none;border-radius:4px;background:none;color:var(--muted);font-family:var(--sans);font-size:var(--fs-sm);font-weight:600;cursor:pointer;transition:background 300ms cubic-bezier(0.32,0.72,0,1),color 300ms cubic-bezier(0.32,0.72,0,1)}
+.seg{display:flex;padding:4px;gap:4px;border:1px solid var(--line);border-radius:4px;background:var(--sub-bg)}
+.seg button{flex:1;padding:8px 12px;border:none;border-radius:2px;background:none;color:var(--muted);font-family:var(--sans);font-size:var(--fs-sm);font-weight:600;cursor:pointer;transition:background 300ms cubic-bezier(0.32,0.72,0,1),color 300ms cubic-bezier(0.32,0.72,0,1)}
 .seg button:hover{color:var(--texto)}
 .seg button.on{background:var(--btn-bg);color:var(--btn-fg)}
-button:focus-visible,a:focus-visible,summary:focus-visible,[role=button]:focus-visible,td.trunc:focus-visible{outline:2px solid var(--marca);outline-offset:2px}
+button:focus-visible,a:focus-visible,summary:focus-visible,[role=button]:focus-visible,td.trunc:focus-visible{outline:2px solid var(--foco);outline-offset:2px}
 #btn-salir{display:none}
 .acc-fila{display:inline-flex;gap:8px;flex-wrap:nowrap;justify-content:flex-end}
 @media(max-width:640px){.hacciones .conn{display:none}#btn-salir{display:flex}
@@ -126,7 +126,14 @@ nav{background:var(--card);border-bottom:1px solid var(--line);display:flex;over
 nav button{font-family:var(--sans);font-size:var(--fs-md);font-weight:600;letter-spacing:.01em;padding:16px 16px;border:none;background:none;color:var(--muted);cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;transition:color 300ms cubic-bezier(0.32,0.72,0,1)}
 nav button:hover{color:var(--texto)}
 nav button.on{color:var(--texto);border-bottom-color:var(--marca);font-weight:700}
-main{max-width:1080px;margin:0 auto;padding:24px 16px 80px}
+main{max-width:1600px;margin:0 auto;padding:24px 32px 80px}
+@media(max-width:640px){main{padding:24px 16px 80px}}
+.bodegas-grid{display:grid;gap:0 32px}
+.bodegas-grid>section{min-width:0}
+@media(min-width:1360px){.bodegas-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+@media(min-width:1280px){.oc-cuerpo{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:0 24px;align-items:start}
+  .oc-cuerpo>.acciones{flex-direction:column;align-items:stretch;margin-top:12px;padding-left:24px;border-left:1px solid var(--line)}
+  .oc-cuerpo>.acciones>button.btn{text-align:left}}
 h2{font-size:var(--fs-lg);font-weight:700;letter-spacing:-.005em;margin:32px 0 12px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;line-height:1.3}
 h2:first-child{margin-top:0}
 h2 .muted{font-size:var(--fs-sm);font-weight:400}
@@ -139,19 +146,20 @@ h2 .muted{font-size:var(--fs-sm);font-weight:400}
 .c-rojo{color:var(--rojo)}.c-verde{color:var(--verde)}.c-ambar{color:var(--ambar)}
 .w-full{width:100%}.scroll-x{overflow-x:auto}
 .sep-top{border-top:1.5px dashed var(--line);margin-top:12px}
-.revision{border:2px solid var(--ambar);border-radius:8px;padding:16px;margin:12px 0}
+.revision{border:2px solid var(--ambar);border-radius:4px;padding:16px;margin:12px 0}
 .small{font-size:var(--fs-sm)}
 /* Rótulo de bodega dentro de una tarjeta: mismo cuerpo que el resto del texto */
 .bodega-lbl{font-size:var(--fs-base);font-weight:700;color:var(--texto);display:flex;align-items:center;gap:8px;margin:24px 0 8px}
 .bodega-lbl:first-child{margin-top:8px}
 .bodega-lbl .muted{font-weight:400;font-size:var(--fs-sm)}
-button.btn{font-family:var(--sans);font-weight:700;font-size:var(--fs-sm);letter-spacing:.01em;background:var(--btn-bg);color:var(--btn-fg);border:none;border-radius:8px;padding:12px 16px;cursor:pointer;transition:background 300ms cubic-bezier(0.32,0.72,0,1)}
+button.btn{font-family:var(--sans);font-weight:700;font-size:var(--fs-sm);letter-spacing:.01em;background:var(--btn-bg);color:var(--btn-fg);border:none;border-radius:4px;padding:12px 16px;cursor:pointer;transition:background 300ms cubic-bezier(0.32,0.72,0,1)}
 button.btn:hover{background:var(--btn-bg-h)}
 button.btn.sec{background:none;color:var(--texto);border:1.5px solid var(--texto)}
 button.btn.mini{padding:8px 12px;font-size:var(--fs-xs)}
 button.btn.peligro{background:none;border:1.5px solid var(--rojo);color:var(--rojo)}
-input,select,textarea{font-family:var(--mono);font-size:var(--fs-base);padding:12px 12px;border:1px solid var(--line);border-radius:6px;background:var(--campo);color:var(--texto);width:100%}
-input:focus,select:focus,textarea:focus{outline:2px solid var(--texto);outline-offset:1px}
+input,select,textarea{font-family:var(--sans);font-size:var(--fs-base);padding:12px 12px;border:1px solid var(--line);border-radius:4px;background:var(--campo);color:var(--texto);width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--foco);outline-offset:1px}
+input[type=number]{font-family:var(--mono)}
 label{display:block;font-size:var(--fs-sm);font-weight:600;color:var(--muted);margin:16px 0 8px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 16px}
@@ -168,17 +176,18 @@ button.sem-box:active{transform:scale(0.98)}
 .sem-box .n,.sem-box .l{display:block}
 .oc-faltan{margin-bottom:16px}
 .oc-faltan-lista{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.oc-faltan-lista .chip{background:var(--card);color:var(--texto)}
+.oc-faltan-lista .chip{color:var(--texto);font-family:var(--mono);font-weight:500;text-transform:none;letter-spacing:0}
 .sem-box.ind:not(.rojo):not(.ambar):not(.vencida) .l{color:var(--muted)}
-.sem-box.rojo{background:var(--rojo-bg)}.sem-box.rojo .n,.sem-box.rojo .l{color:var(--rojo)}
-.sem-box.ambar{background:var(--ambar-bg)}.sem-box.ambar .n,.sem-box.ambar .l{color:var(--ambar)}
-.sem-box.verde{background:var(--verde-bg)}.sem-box.verde .n,.sem-box.verde .l{color:var(--verde)}
+.sem-box.rojo{border-left:4px solid var(--rojo)}.sem-box.rojo .n{color:var(--rojo)}
+.sem-box.ambar{border-left:4px solid var(--ambar)}.sem-box.ambar .n{color:var(--ambar)}
+.sem-box.verde{border-left:4px solid var(--verde)}.sem-box.verde .n{color:var(--verde)}
 .sem-box.vencida{background:var(--vencida)}.sem-box.vencida .n,.sem-box.vencida .l{color:#fff}
 /* Etiqueta de carga (fila OC) */
 .tag{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;display:flex;overflow:hidden}
-.tag .bar{display:none}
-.tag:has(>.bar.rojo){border-color:var(--rojo)}.tag:has(>.bar.ambar){border-color:var(--ambar)}.tag:has(>.bar.verde){border-color:var(--verde)}
-.tag:has(>.bar.vencida){border-color:var(--vencida)}
+.tag .bar{display:block;width:4px;flex:none;background:var(--line)}
+.tag .bar.rojo{background:var(--rojo)}.tag .bar.ambar{background:var(--ambar)}.tag .bar.verde{background:var(--verde)}
+.tag .bar.vencida{background:var(--vencida)}
+html[data-tema="oscuro"] .tag .bar.vencida{background:var(--rojo)}
 /* La tarjeta recorta (overflow:hidden) para que la pestaña de color respete las esquinas
    redondeadas, pero eso dejaba SIN DESPLAZAMIENTO a las tablas de adentro, que tienen ancho
    mínimo mayor que un teléfono: la información quedaba cortada y no había forma de verla
@@ -196,15 +205,22 @@ details.doc>summary:hover{opacity:.85}
 details.doc .resumen{margin-left:auto;font-family:var(--mono);font-size:var(--fs-xs);color:var(--muted)}
 details.doc[open] .resumen{display:none}
 .tag .folio{font-family:var(--mono);font-weight:700;font-size:var(--fs-lg);letter-spacing:-.01em}
-.chip{display:inline-block;font-family:var(--mono);font-size:var(--fs-xs);font-weight:600;padding:4px 12px;border-radius:16px;background:var(--gris-bg);color:var(--muted);white-space:nowrap}
-.chip.rojo{background:var(--rojo-bg);color:var(--rojo)}
-.chip.ambar{background:var(--ambar-bg);color:var(--ambar)}
-button.chip-accion{border:0;cursor:pointer;transition:filter 300ms cubic-bezier(0.32,0.72,0,1),transform 300ms cubic-bezier(0.32,0.72,0,1)}
-button.chip-accion:hover{filter:brightness(.94)}
-button.chip-accion:active{transform:scale(.98)}
-.chip.verde{background:var(--verde-bg);color:var(--verde)}
-.chip.vencida{background:var(--vencida);color:#fff}
-.chip.ink{background:var(--btn-bg);color:var(--btn-fg)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--sans);font-size:var(--fs-xs);font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:1.3;padding:0;border-radius:0;background:none;color:var(--muted);white-space:nowrap}
+.chip::before{content:'';width:7px;height:7px;flex:none;border-radius:9999px;background:currentColor}
+.chip:has(>i)::before{display:none}
+.chip.rojo{color:var(--rojo)}
+.chip.ambar{color:var(--ambar)}
+.chip.verde{color:var(--verde)}
+.chip.vencida{color:var(--rojo)}
+.chip.vencida::before{border-radius:1px;width:8px;height:8px}
+.chip.ink{color:var(--texto)}
+.chip.ink::before{background:var(--btn-bg)}
+.chip.falta::before{background:none;box-shadow:inset 0 0 0 1.5px currentColor}
+div.chip{display:block;text-transform:none;letter-spacing:0;font-weight:600;border-left:3px solid currentColor}
+div.chip::before{display:none}
+div.chip.rojo{background:var(--rojo-bg)}
+button.chip-accion{border:0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+button.chip-accion:hover{text-decoration-style:solid}
 table{width:100%;border-collapse:collapse;font-size:var(--fs-sm);line-height:1.4}
 th{font-size:var(--fs-xs);font-weight:600;color:var(--muted);text-align:left;padding:8px 12px;border-bottom:1.5px solid var(--line);white-space:nowrap}
 td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -276,7 +292,7 @@ tr.fila-comprada-parcial>td{background:var(--ambar-bg)}
 .alerta-cifra{color:var(--rojo);margin-left:4px;cursor:help}
 /* Acordeón de guías: hoja de ruta -> guías de ese viaje */
 .acc-bodega{margin-bottom:12px}
-.acc-fecha>summary{list-style:none;cursor:pointer;padding:12px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);display:flex;align-items:center;flex-wrap:nowrap;gap:8px 12px;margin-top:8px;font-weight:600;white-space:nowrap}
+.acc-fecha>summary{list-style:none;cursor:pointer;padding:12px 16px;border:1px solid var(--line);border-radius:4px;background:var(--card);display:flex;align-items:center;flex-wrap:nowrap;gap:8px 12px;margin-top:8px;font-weight:600;white-space:nowrap}
 .acc-fecha>summary .dests{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acc-fecha[open]>summary{flex-wrap:wrap}
 .acc-fecha[open]>summary .dests{order:10;flex:1 1 100%;white-space:normal;overflow:visible;padding-left:32px}
@@ -287,7 +303,6 @@ tr.fila-comprada-parcial>td{background:var(--ambar-bg)}
 .acc-fecha>summary::before{content:'';display:inline-block;width:1em;height:1em;background-color:currentColor;-webkit-mask:var(--ph-caret) center/1em 1em no-repeat;mask:var(--ph-caret) center/1em 1em no-repeat;color:var(--muted);transition:transform 300ms cubic-bezier(0.32,0.72,0,1)}
 .acc-fecha[open]>summary::before{transform:rotate(90deg)}
 .acc-fecha>summary .cnt{flex:none;font-family:var(--mono);font-size:var(--fs-xs);color:var(--muted);font-weight:400}
-.acc-fecha>summary .chip{font-weight:400}
 .acc-fecha .cuerpo{padding:8px 0 4px 8px;min-width:0}
 /* Pestaña de color de la hoja de ruta, igual criterio que las OC (Jefe, 24-07-2026) */
 .acc-fecha>summary::before{order:-2}
@@ -297,10 +312,11 @@ tr.fila-comprada-parcial>td{background:var(--ambar-bg)}
 /* Acordeón de MES (Jefe, 30-07-2026): agrupa cotizaciones, OC y guías. Va por fuera de todo lo
    demás (incluida la agrupación por Hoja de Ruta de las guías, que se conserva adentro). Un
    nivel más grande que acc-fecha para que se note que es el contenedor exterior. */
-.acc-mes{margin-bottom:12px;border:1px solid transparent;border-radius:12px}
-.acc-mes[open]{background:var(--gris-bg);border-color:var(--line);padding:0 12px 12px}
-.acc-mes[open]>summary{border-color:transparent;background:transparent;padding:16px 4px 8px;font-size:var(--fs-lg)}
-.acc-mes>summary{list-style:none;cursor:pointer;padding:12px 16px;border:1px solid var(--line);border-radius:8px;background:var(--sub-bg);display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;font-weight:700;font-size:var(--fs-md)}
+.acc-mes{margin:0}
+.acc-mes[open]{padding:0 0 16px}
+.acc-mes[open]>summary{margin-bottom:12px;font-size:var(--fs-lg)}
+.acc-mes>summary{list-style:none;cursor:pointer;padding:12px 4px;border-bottom:1px solid var(--line);display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;font-weight:700;font-size:var(--fs-md)}
+.acc-mes>summary:hover,.acc-anio>summary:hover{background:var(--hover)}
 .acc-mes>summary::-webkit-details-marker{display:none}
 .acc-mes>summary::before{content:'';display:inline-block;width:1em;height:1em;background-color:currentColor;-webkit-mask:var(--ph-caret) center/1em 1em no-repeat;mask:var(--ph-caret) center/1em 1em no-repeat;color:var(--muted);transition:transform 300ms cubic-bezier(0.32,0.72,0,1)}
 .acc-mes[open]>summary::before{transform:rotate(90deg)}
@@ -311,7 +327,7 @@ tr.fila-comprada-parcial>td{background:var(--ambar-bg)}
    uno junto al otro y se leían como un mes duplicado. Un nivel más grande que acc-mes. */
 /* Acordeón de la cola de archivos (Jefe, 30-07-2026): cerrado por defecto y mostrando solo
    el conteo, para que una carga grande no ocupe toda la pantalla. */
-.acc-cola{border:1.5px solid var(--ambar);border-radius:8px;background:var(--card);margin-bottom:16px}
+.acc-cola{border:1.5px solid var(--ambar);border-radius:4px;background:var(--card);margin-bottom:16px}
 .acc-cola>summary{list-style:none;cursor:pointer;padding:16px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:var(--fs-sm);font-weight:700;color:var(--ambar)}
 .acc-cola>summary::-webkit-details-marker{display:none}
 .acc-cola>summary::before{content:'';display:inline-block;width:1em;height:1em;background-color:currentColor;-webkit-mask:var(--ph-caret) center/1em 1em no-repeat;mask:var(--ph-caret) center/1em 1em no-repeat;transition:transform 300ms cubic-bezier(0.32,0.72,0,1)}
@@ -320,19 +336,20 @@ tr.fila-comprada-parcial>td{background:var(--ambar-bg)}
 /* Alto de unos 5 archivos (cada fila mide ~37px: botón mini de 29px más 8px de separación).
    En em para que acompañe al zoom de la app. El resto queda bajo el scroll. */
 .acc-cola .cuerpo{padding:0 16px 16px;max-height:12.5em;overflow:auto}
-.acc-anio{margin-bottom:12px}
-.acc-anio>summary{list-style:none;cursor:pointer;padding:16px 16px;border:1.5px solid var(--ink);border-radius:8px;background:var(--card);display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;font-weight:700;font-size:var(--fs-lg)}
+.acc-anio{margin-bottom:8px}
+.acc-anio>summary{list-style:none;cursor:pointer;padding:16px 4px 12px;border-bottom:2px solid var(--ink);display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;font-weight:700;font-size:var(--fs-lg)}
 .acc-anio>summary::-webkit-details-marker{display:none}
 .acc-anio>summary::before{content:'';display:inline-block;width:1em;height:1em;background-color:currentColor;-webkit-mask:var(--ph-caret) center/1em 1em no-repeat;mask:var(--ph-caret) center/1em 1em no-repeat;color:var(--muted);transition:transform 300ms cubic-bezier(0.32,0.72,0,1)}
 .acc-anio[open]>summary::before{transform:rotate(90deg)}
 .acc-anio>summary .cnt{margin-left:auto;font-family:var(--mono);font-size:var(--fs-sm);color:var(--muted);font-weight:500}
-.acc-anio .cuerpo{padding:12px 2px 2px}
+.acc-anio .cuerpo{padding:0 0 16px}
 .acc-mes>summary::before,.acc-anio>summary::before{order:-2}
 .acc-mes>summary .cnt,.acc-anio>summary .cnt{order:2}
 .acc-mes.pend>summary::after,.acc-anio.pend>summary::after{content:"";order:1;flex:none;width:8px;height:8px;border-radius:9999px;background:var(--ambar)}
 td.trunc:hover{background:var(--hover)}
 td.trunc.abierto{white-space:normal;overflow:visible;text-overflow:clip;background:var(--hover)}
 td.num,th.num{text-align:right;font-family:var(--mono);letter-spacing:-.01em}
+th.num{font-family:var(--sans);letter-spacing:0}
 .item-row{display:grid;grid-template-columns:1fr 110px 130px 34px;gap:8px;margin-bottom:8px}
 @media(max-width:640px){.item-row{grid-template-columns:1fr 80px 100px 30px}}
 .item-row button{border:none;background:none;color:var(--rojo);font-size:18px;cursor:pointer}
@@ -340,7 +357,7 @@ td.num,th.num{text-align:right;font-family:var(--mono);letter-spacing:-.01em}
 .vacio{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;color:var(--muted);padding:40px 16px;font-size:var(--fs-base)}
 .vacio .vacio-ic{width:48px;height:48px;border-radius:9999px;background:var(--gris-bg);color:var(--texto);display:flex;align-items:center;justify-content:center;font-size:24px}
 .vacio b{color:var(--texto);font-weight:600}
-#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--btn-bg);color:var(--btn-fg);font-family:var(--mono);font-size:var(--fs-sm);padding:12px 16px;border-radius:8px;display:none;z-index:99;max-width:90vw}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--btn-bg);color:var(--btn-fg);font-family:var(--sans);font-size:var(--fs-sm);padding:12px 16px;border-radius:4px;display:none;z-index:99;max-width:90vw}
 @media(prefers-reduced-motion:no-preference){
   :root{interpolate-size:allow-keywords}
   details::details-content{height:0;overflow:clip;transition:height 300ms cubic-bezier(0.32,0.72,0,1),content-visibility 300ms cubic-bezier(0.32,0.72,0,1) allow-discrete}
@@ -354,7 +371,7 @@ td.num,th.num{text-align:right;font-family:var(--mono);letter-spacing:-.01em}
 @keyframes modalIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
 @keyframes vistaIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 #velo{position:fixed;inset:0;background:rgba(22,35,46,.35);display:none;align-items:center;justify-content:center;z-index:50}
-#velo-msg{position:relative;overflow:hidden;background:var(--card);color:var(--texto);border-radius:12px;padding:16px 24px;font-size:var(--fs-base);font-weight:600;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+#velo-msg{position:relative;overflow:hidden;background:var(--card);color:var(--texto);border-radius:4px;padding:16px 24px;font-size:var(--fs-base);font-weight:600;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 #velo-msg::after{content:'';position:absolute;left:0;width:40%;bottom:0;height:3px;border-radius:9999px;background:var(--marca);animation:veloBarra 1.4s cubic-bezier(0.32,0.72,0,1) infinite}
 @keyframes veloBarra{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 @media(prefers-reduced-motion:reduce){#velo-msg::after{animation:none;opacity:.6}}
@@ -364,12 +381,12 @@ td.num,th.num{text-align:right;font-family:var(--mono);letter-spacing:-.01em}
 @keyframes splashIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
 .modal-ov{position:fixed;inset:0;background:rgba(22,35,46,.45);display:flex;align-items:center;justify-content:center;z-index:120;padding:16px}
 .modal{background:var(--card);border-radius:var(--radius);padding:24px;max-width:460px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25)}
-.modal .cand{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--campo);border-radius:8px;padding:12px 12px;margin-top:8px;cursor:pointer;font-family:var(--sans);font-size:var(--fs-sm);line-height:1.4}
+.modal .cand{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--campo);border-radius:4px;padding:12px 12px;margin-top:8px;cursor:pointer;font-family:var(--sans);font-size:var(--fs-sm);line-height:1.4}
 .modal .cand:hover{border-color:var(--texto);background:var(--hover)}
 .modal .cand.nuevo{border-style:dashed;color:var(--muted);margin-top:16px}
 /* Ventana de ingreso de montos: reemplaza a prompt() del navegador. */
 .monto-ctx{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
-.monto-ctx div{background:var(--sub-bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;flex:1;min-width:96px}
+.monto-ctx div{background:var(--sub-bg);border:1px solid var(--line);border-radius:4px;padding:8px 12px;flex:1;min-width:96px}
 .monto-ctx .et{font-size:var(--fs-sm);color:var(--muted);font-weight:600}
 .monto-ctx .va{font-family:var(--mono);font-size:var(--fs-lg);font-weight:600;line-height:1.25}
 .monto-campo{display:flex;align-items:stretch;gap:8px;margin-top:4px}
@@ -388,7 +405,7 @@ details.form[open] summary::before{content:'– '}
 details.form .inner{padding:0 16px 16px}
 .filtro{margin-bottom:12px}
 #login{max-width:460px;margin:64px auto;padding:0 16px}
-#login .card{padding:40px 32px 32px;border-radius:16px;text-align:center}
+#login .card{padding:40px 32px 32px;border-radius:4px;text-align:center}
 .login-logo{display:block;height:192px;max-width:100%;width:auto;margin:0 auto 8px}
 html[data-tema="oscuro"] .login-logo{background:#fff;border-radius:12px;padding:8px 12px;box-sizing:content-box}
 .login-sub{font-size:14px;line-height:20px;color:var(--muted);margin:0 0 24px;text-wrap:balance}
@@ -1128,10 +1145,10 @@ async function borrarPendiente(id){
 /* ================= Ajustes de la vista ================= */
 const AJ_KEY='novetec_ajustes', ZOOMS=[1,1.15,1.3];
 const PALETAS={
-  grafito:{nombre:'Grafito',claro:null,oscuro:null},
-  novetec:{nombre:'Novetec',
-    claro:{barra:'#0E3F44',btn:'#15696A',h:'#0F5455',fg:'#FFFFFF',marca:'#C9A227'},
-    oscuro:{barra:'#000000',btn:'#5CC6C0',h:'#86D6D1',fg:'#181818',marca:'#D9B44A'}},
+  novetec:{nombre:'Novetec',claro:null,oscuro:null},
+  grafito:{nombre:'Grafito',
+    claro:{barra:'#16232E',btn:'#16232E',h:'#0E1820',fg:'#FFFFFF',marca:'#16232E'},
+    oscuro:{barra:'#000000',btn:'#E4EBF1',h:'#FFFFFF',fg:'#181818',marca:'#E4EBF1'}},
   oceano:{nombre:'Océano',
     claro:{barra:'#0B3352',btn:'#1D5F96',h:'#174D7A',fg:'#FFFFFF',marca:'#1D5F96'},
     oscuro:{barra:'#000000',btn:'#7DB4E6',h:'#A3CBEF',fg:'#181818',marca:'#7DB4E6'}},
@@ -1142,7 +1159,7 @@ const PALETAS={
     claro:{barra:'#3F1621',btn:'#8A2E42',h:'#722536',fg:'#FFFFFF',marca:'#8A2E42'},
     oscuro:{barra:'#000000',btn:'#E5939F',h:'#EDB0B9',fg:'#181818',marca:'#E5939F'}},
   propia:{nombre:'Personalizada'}};
-const AJ_BASE={paleta:'grafito',color:'#15696A',tema:'claro',escala:1};
+const AJ_BASE={paleta:'novetec',color:'#00605F',tema:'claro',escala:1,v:2};
 let AJ={...AJ_BASE};
 const hexRgb=h=>{const n=parseInt(String(h).slice(1),16);return [n>>16&255,n>>8&255,n&255]};
 const rgbHex=c=>'#'+c.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('').toUpperCase();
@@ -1160,17 +1177,17 @@ const temaEfectivo=()=>AJ.tema==='sistema'?(MQ_OSCURO&&MQ_OSCURO.matches?'oscuro
 function aplicarAjustes(){
   const t=temaEfectivo(),r=document.documentElement;
   r.setAttribute('data-tema',t);
-  const pal=AJ.paleta==='propia'?paletaPropia(AJ.color,t==='oscuro'):(PALETAS[AJ.paleta]||PALETAS.grafito)[t];
+  const pal=AJ.paleta==='propia'?paletaPropia(AJ.color,t==='oscuro'):(PALETAS[AJ.paleta]||PALETAS.novetec)[t];
   [['--barra','barra'],['--btn-bg','btn'],['--btn-bg-h','h'],['--btn-fg','fg'],['--marca','marca']]
     .forEach(([v,k])=>pal?r.style.setProperty(v,pal[k]):r.style.removeProperty(v));
   r.style.setProperty('--escala',AJ.escala);
-  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=pal?pal.barra:(t==='oscuro'?'#000000':'#16232E');
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=pal?pal.barra:(t==='oscuro'?'#00201F':'#00403F');
   const b=document.getElementById('btn-tema');
   if(b)b.title=b.ariaLabel=(t==='oscuro'?'Modo claro':'Modo oscuro');
 }
 function normAjustes(x){
   const o={...AJ_BASE};if(!x||typeof x!=='object')return o;
-  if(PALETAS[x.paleta])o.paleta=x.paleta;
+  if(PALETAS[x.paleta])o.paleta=x.v!==2&&x.paleta==='grafito'?'novetec':x.paleta;
   if(/^#[0-9A-Fa-f]{6}$/.test(x.color||''))o.color=x.color.toUpperCase();
   if(['claro','oscuro','sistema'].includes(x.tema))o.tema=x.tema;
   const z=ZOOMS.find(z=>Math.abs(z-(+x.escala||0))<0.01);if(z)o.escala=z;
@@ -1200,7 +1217,7 @@ function pintarAjustes(){
   const ov=document.getElementById('aj-ov');if(!ov)return;
   const seg=(k,ops)=>`<div class="seg" role="radiogroup">${ops.map(([v,t])=>`<button role="radio" aria-checked="${AJ[k]===v}" class="${AJ[k]===v?'on':''}" onclick="cambiarAjuste('${k}',${jsq(v)})">${t}</button>`).join('')}</div>`;
   const t=temaEfectivo();
-  const muestra=id=>{const p=id==='propia'?paletaPropia(AJ.color,t==='oscuro'):PALETAS[id][t]||{barra:t==='oscuro'?'#000000':'#16232E',btn:t==='oscuro'?'#E4EBF1':'#16232E'};
+  const muestra=id=>{const p=id==='propia'?paletaPropia(AJ.color,t==='oscuro'):PALETAS[id][t]||{barra:t==='oscuro'?'#00201F':'#00403F',btn:t==='oscuro'?'#5CC6C0':'#00605F',marca:'#E1B435'};
     return `<span class="pal-muestra"><span style="background:${p.barra}"></span><span style="background:${p.btn}"></span>${p.marca&&p.marca!==p.btn?`<span style="background:${p.marca}"></span>`:''}</span>`};
   ov.querySelector('.modal').innerHTML=`
     <div class="aj-cab"><b>Ajustes</b><button class="hbtn aj-cerrar" onclick="cerrarAjustes()" title="Cerrar" aria-label="Cerrar"><i class="ph ph-x"></i></button></div>
@@ -2460,8 +2477,8 @@ function rPanel(){
   /* ZONA SUPERIOR: resumen consolidado solo de confirmado (OC + Pendientes SAP) */
   const zonaResumen=`
   <h2>Resumen consolidado</h2>
-  ${cons.length?`<div class="card scroll-x"><table class="tprod tarjetas" style="min-width:720px">
-    <colgroup><col><col style="width:26ch"><col style="width:9ch"><col style="width:12ch"><col style="width:9ch"><col style="width:14ch"></colgroup>
+  ${cons.length?`<div class="card scroll-x"><table class="tprod tarjetas" style="min-width:660px">
+    <colgroup><col><col style="width:22ch"><col style="width:9ch"><col style="width:12ch"><col style="width:9ch"><col style="width:14ch"></colgroup>
     <tr>${thR('Producto','producto')}${thR('Bodega','bodega','solo-escritorio')}${thR('Total','cantidad','num')}${thR('Pendiente','pendiente','num')}${thR('Stock','stock','num')}${thR('Comprar','porComprar','num')}</tr>
     ${cons.map(c=>`<tr class="${c.porComprar<=0?'fila-comprada':(c.comprada>0?'fila-comprada-parcial':'')}" title="${c.porComprar<=0?'Comprado':(c.comprada>0?`Comprado en parte: ${num(c.comprada)} de ${num(c.cantidad)}`:'Sin comprar')}">
       <td class="trunc" title="${esc(c.producto)} — ${esc([...c.bodegas].join(', '))}">${medidaPendiente(c.codigo)?'<i class="ph ph-ruler aviso-medida" title="El documento no especifica la medida o la talla: confirmar antes de despachar"></i>':''}${esc(c.producto)}<span class="small muted sep solo-movil">${esc([...c.bodegas].join(' · '))}</span></td>
@@ -2491,7 +2508,7 @@ function rPanel(){
   const th=(lbl,campo,cls='')=>`<th class="${cls}" style="cursor:pointer;user-select:none" onclick="sortPanel('${campo}')">${lbl}${panelSort.campo===campo?(panelSort.dir>0?' <i class="ph ph-sort-ascending fs-xs"></i>':' <i class="ph ph-sort-descending fs-xs"></i>'):''}</th>`;
   const tablaGrupo=(dest,fs)=>`
     <h2><i class="ph ph-warehouse fs-sm muted"></i> ${esc(dest)} <span class="muted">· ${fs.length} ítem(s) pendiente(s)</span></h2>
-    <div class="card scroll-x"><table class="tprod tarjetas compacta" style="min-width:600px">
+    <div class="card scroll-x"><table class="tprod tarjetas compacta" style="min-width:560px">
       <colgroup><col style="width:12.5ch"><col><col style="width:7ch"><col style="width:8ch"><col style="width:7ch"><col style="width:9ch"></colgroup>
       <tr>${th('OC','oc')}${th('Producto','producto')}${th('Total','cantidad','num')}${th('Pendiente','pendiente','num')}${th('Stock','stock','num')}${th('Precio','precio','num')}</tr>
       ${fs.map(f=>`<tr>
@@ -2513,7 +2530,7 @@ function rPanel(){
   ${indicadoresPanel()}
   ${zonaResumen}
   ${DB[ARCH.pend].data.pendientes.length?`<div class="card" style="border-color:var(--ambar)"><i class="ph ph-file-text"></i> <b>${DB[ARCH.pend].data.pendientes.length}</b> documento(s) en cola esperando ser procesados por el administrador.</div>`:''}
-  ${destOrden.length?destOrden.map(dst=>tablaGrupo(dst,grupos[dst])).join(''):`<div class="card">${vacio('seal-check','Nada por despachar')}</div>`}`;
+  ${destOrden.length?`<div class="bodegas-grid">${destOrden.map(dst=>`<section>${tablaGrupo(dst,grupos[dst])}</section>`).join('')}</div>`:`<div class="card">${vacio('seal-check','Nada por despachar')}</div>`}`;
 }
 /* Fichas plegables de documento: se recuerda cuáles quedaron abiertas para que un render
    (tras guardar una compra, editar, etc.) no las vuelva a cerrar todas. */
@@ -4361,7 +4378,7 @@ function rOC(){
         <span class="chip ${ESTADO_COLOR[e]}">${ESTADO_LBL[e]}</span>
         <span class="chip solo-movil"><i class="ph ph-warehouse fs-xs"></i> ${esc(o.destino?normBodega(o.destino):'Sin bodega')}</span>
         ${o.bodega_por_confirmar?chipBodegaPorConfirmar('oc',o.folio):''}
-        ${!o.baja&&(o.sin_documento||!o.archivo)?'<span class="chip ambar" title="Todavía no tiene su documento. Si llega, se adjunta a esta misma OC, sin crear otra.">sin documento</span>':''}
+        ${!o.baja&&(o.sin_documento||!o.archivo)?'<span class="chip falta" title="Todavía no tiene su documento. Si llega, se adjunta a esta misma OC, sin crear otra.">sin documento</span>':''}
         ${!o.baja&&!(o.sin_documento||!o.archivo)?'<span class="chip verde solo-movil">con documento</span>':''}
         <span class="muted small solo-escritorio">Emisión ${fFecha(o.fecha_emision)} · ${esc(o.destino?normBodega(o.destino):'Sin bodega')}</span>
         <span class="resumen">${o.baja?`${o.items.length} ítem(s) · dada de baja`:`${o.items.length} ítem(s) · ${num(pendD)} por despachar`}</span>
@@ -4369,6 +4386,7 @@ function rOC(){
       <div class="solo-movil" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px">
         <span class="muted small">Emisión ${fFecha(o.fecha_emision)}</span>
       </div>
+      <div class="oc-cuerpo"><div style="min-width:0">
       ${o.baja?`<div class="chip rojo" style="display:block;white-space:normal;margin-top:12px;padding:12px">Dada de baja el ${fFecha(o.baja.fecha)}. Motivo: ${esc(o.baja.motivo||'no registrado')}</div>`:''}
       <table class="tprod tarjetas compacta" style="margin-top:12px;min-width:940px"><colgroup><col style="width:12em"><col style="width:8ch"><col style="width:10ch"><col style="width:9ch"><col style="width:10ch"><col style="width:9ch"><col style="width:16ch"></colgroup><tr><th>Producto</th><th class="num">Pedido</th><th class="num">P. unit.</th><th class="num">Comprado</th><th class="num">Despachado</th><th class="num">Pend. desp.</th><th>Guía de despacho</th></tr>
       ${o.items.map((i,ix)=>{const comp=+i.cantidad_comprada||0;
@@ -4377,6 +4395,7 @@ function rOC(){
       ${o.compras?.length?`<p class="small muted mt-2">Compras: ${o.compras.map(c=>`<span class="mono">${fFecha(c.fecha)}</span> ${esc(c.proveedor||'s/proveedor')} (${c.items.map(i=>`${esc(i.producto)} ×${num(i.cantidad)}`).join(', ')})`).join(' · ')}</p>`:''}
       ${o.guias?.length?`<p class="small muted mt-2">Guías: <span class="mono">${o.guias.map(esc).join(', ')}</span></p>`:''}
       ${o.archivo?`<p class="small"><a href="#" onclick="event.preventDefault();descargarArchivo(${jsq(o.archivo)})">Descargar documento</a></p>`:''}
+      </div>
       ${o.baja?'':`<div class="acciones">
         ${ocComp(o)<ocTot(o)?`<button class="btn mini sec" onclick="toggleCompra('${encodeURIComponent(o.folio)}')">Registrar compra</button>`:''}
         ${e!=='despachada'?`<button class="btn mini" onclick="irASubir('guias')" title="Sube la guía de despacho de esta OC"><i class="ph ph-cloud-arrow-up"></i> Despachar</button>`:''}
@@ -4385,6 +4404,7 @@ function rOC(){
         <button class="btn mini sec" onclick="editOC('${encodeURIComponent(o.folio)}')"><i class="ph ph-pencil-simple"></i> Modificar</button>
         ${esAdmin()?`<button class="btn mini peligro" onclick="borrarOC('${encodeURIComponent(o.folio)}')">Dar de baja</button>`:''}`}
       </div>`}
+      </div>
       <div id="fc-${encodeURIComponent(o.folio)}"></div>
       <div id="eo-${encodeURIComponent(o.folio)}"></div>
       </details>
@@ -4587,12 +4607,12 @@ function rGuias(){
       const btnGen=sin?'':`<button class="btn mini sec" title="${hoja&&hoja.archivo?'Rehacer el documento con las guías que tiene hoy':'Crear el documento Word'}" onclick="event.preventDefault();event.stopPropagation();generarDocumento(${jsq(tp)},${jsq(num)})"><i class="ph ph-file-doc"></i> ${hoja&&hoja.archivo?'Regenerar':'Generar'}</button>`;
       const desc=(hoja&&hoja.archivo
         ?`<button class="btn mini" title="Descargar ${esc(hrLbl(tp))} N°${esc(num)}" onclick="event.preventDefault();event.stopPropagation();descargarArchivo(${jsq(hoja.archivo)},${jsq(`${HR_TIPOS[tp].archivo}_N${num}_${fFecha(hoja.fecha_envio||hoja.fecha)}.docx`)})"><i class="ph ph-download-simple"></i> ${esc(hrLbl(tp))}</button>`
-        :(sin||(hoja&&hoja.estado==='cerrada')?'':'<span class="chip ambar" title="El documento aún no se ha generado">sin archivo</span>'))+btnGen;
+        :(sin||(hoja&&hoja.estado==='cerrada')?'':'<span class="chip falta" title="El documento aún no se ha generado">sin archivo</span>'))+btnGen;
       const he=hojaEstado(lista);
       const nConf=lista.filter(g=>g.conforme).length;
       const chipEstado=sin?'':`<span class="chip ${ESTADO_COLOR[he]}" title="${he==='parcial'?`${nConf} de ${lista.length} guías confirmadas`:(he==='despachada'?'Todas las guías confirmadas':'Ninguna guía confirmada todavía')}">${lblEstadoHoja(tp,he)}</span>`;
       const titulo=sin
-        ?'<span class="chip ambar">Sin documento asignado</span>'
+        ?'<span class="chip falta">Sin documento asignado</span>'
         :`<b>${esc(hrLbl(tp))} N°${esc(num)}</b>${tp==='retiro'?'<span class="chip" title="La mercadería la retira el cliente">retiro</span>':''}${chipEstado}${hoja?` <span class="chip">Envío ${fFecha(hoja.fecha_envio||hoja.fecha)}</span>`:''}`;
       const key='hoja:'+k;
       return{lista,fecha:sin?null:(hoja?(hoja.fecha_envio||hoja.fecha):null),
@@ -4655,7 +4675,7 @@ function tarjetaGuia(g){
         return hay?`<span class="chip verde" title="El folio viene en el reporte de Pendientes SAP${meta.actualizado?` del ${fFecha(meta.actualizado)}`:''}: la OC existe, solo falta que el cliente la envíe"><i class="ph ph-seal-check fs-xs"></i> Respaldada por reporte SAP</span>`
                   :`<span class="chip rojo" title="Ni la OC ni el reporte del cliente respaldan esta guía">Sin OC ni respaldo</span>`;
       })()}
-      ${g.hoja_ruta||g.historica?'':'<span class="chip ambar">Sin documento asignado</span>'}
+      ${g.hoja_ruta||g.historica?'':'<span class="chip falta">Sin documento asignado</span>'}
       ${esAdmin()?`<button class="btn mini peligro" style="margin-left:auto" onclick="borrarGuia(${jsq(g.numero)})">Eliminar</button>`:''}
     </div>
     <div class="scroll-x"><table class="tprod tarjetas compacta" style="margin-top:12px;min-width:380px"><colgroup><col><col style="width:11ch"></colgroup>
