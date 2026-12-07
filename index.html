@@ -346,6 +346,23 @@ tr.fila-comprada-parcial>td{background:var(--ambar-bg)}
   .oc-cuerpo>.acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .oc-cuerpo>.acciones>.btn{width:100%;justify-content:center;white-space:nowrap;padding-left:8px;padding-right:8px}
   .oc-cuerpo p{padding-left:21px;margin-top:12px}
+  details.doc>summary.cot-sum{gap:6px 12px!important}
+  details.doc>summary.cot-sum .folio{flex:1 1 calc(100% - 32px);min-width:0;overflow-wrap:anywhere}
+  details.doc>summary.cot-sum .cot-cli{order:1;flex:1 1 0;min-width:0;padding-left:21px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  details.doc>summary.cot-sum .resumen{order:2}
+  details.doc>summary.cot-sum .cot-br{order:3;flex:1 1 100%;height:0}
+  details.doc>summary.cot-sum .cot-est{order:4;margin-left:21px}
+  details.doc>summary.cot-sum .cot-fecha{order:5}
+  details.doc>summary.cot-sum .chip.verde,details.doc>summary.cot-sum .chip.ambar{order:6}
+  details.doc.cot>.oc-cab{margin-top:12px}
+  details.doc.cot .oc-cab+.scroll-x>table{margin-top:0!important}
+  details.doc.cot table.tarjetas tr{padding-left:33px}
+  details.doc.cot .bodega-lbl{padding-left:21px}
+  details.doc.cot>p,details.doc.cot>.small{padding-left:21px}
+  details.doc.cot>.acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  details.doc.cot>.acciones:empty{display:none}
+  details.doc.cot>.acciones>.btn{width:100%;justify-content:center;white-space:nowrap;padding-left:8px;padding-right:8px}
+  details.doc.cot>.acciones>.btn:not(.sec):not(.peligro){grid-column:1/-1;order:-1;white-space:normal}
   .oc-cuerpo>.acciones>.btn:not(.sec):not(.peligro){grid-column:1/-1;order:-1}
 }
 /* Acordeón de AÑO (Jefe, 30-07-2026): solo aparece cuando la data cruza más de un año
@@ -965,7 +982,7 @@ function cntEstados({ok,pend,parcial}){
 }
 function cntMes(n,c){
   const s=n===1?'':'s';
-  return `${n} <span class="solo-escritorio">documento${s}</span><span class="solo-movil">docto${s}</span> (${cntEstados(c)})`;
+  return `${n} <span class="solo-escritorio">documento${s}</span><span class="solo-movil">docto${s}</span>${c?` (${cntEstados(c)})`:''}`;
 }
 function accMes(k,titulo,cnt,cuerpo,pend){
   return `<details class="acc-mes${pend?' pend':''}" data-k="mes:${esc(k)}"${fichaAbierta('mes:'+k)?' open':''} ontoggle="recordarFicha(this)">
@@ -4101,21 +4118,22 @@ function rCot(){
   ${hay&&!cs.length?sinResultados('cot'):''}
   ${cs.length?barraFichas():''}
   ${cs.length?renderMeses('cot',agruparPorMes(cs,c=>c.fecha),([k,items])=>accMes('cot:'+k,mesLbl(k),
-      `${items.length} documento${items.length===1?'':'s'}`,
+      cntMes(items.length),
       items.map(c=>{
     const est={abierta:'chip ink',cerrada:'chip',rechazada:'chip rojo'}[c.estado]||'chip';
     const neto=c.items.reduce((s,i)=>s+i.cantidad*i.precio_unitario,0);
     const adj=cotAdjudicacion(c);
     const ocsAdj=[...new Set(adjRegistros().filter(r=>r.cot===c.id).map(r=>r.oc))];
     return `<div class="card">
-      <details class="doc" data-k="cot:${esc(c.id)}"${fichaAbierta('cot:'+c.id)?' open':''} ontoggle="recordarFicha(this)">
-      <summary class="top" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:2px">
+      <details class="doc cot" data-k="cot:${esc(c.id)}"${fichaAbierta('cot:'+c.id)?' open':''} ontoggle="recordarFicha(this)">
+      <summary class="top cot-sum" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:2px">
         <span class="folio mono" style="font-weight:700;margin-right:2px">COT ${esc(c.folio)}</span>
-        <span class="${est}">${c.estado}</span>
-        ${adj.adj||adj.parc?`<span class="chip ${adj.adj===adj.total?'verde':'ambar'}" title="Líneas totalmente adjudicadas en OC${ocsAdj.length?': '+ocsAdj.join(', '):''}">${adj.adj}/${adj.total} líneas adjudicadas</span>`:''}
-        <span class="chip">${fFecha(c.fecha)}</span>
-        <span class="muted small">${esc(c.cliente)}</span>
-        <span class="resumen">${c.items.length} ítem(s) · ${clp(neto)}</span>
+        <span class="${est} cot-est">${c.estado}</span>
+        ${adj.adj||adj.parc?`<span class="chip ${adj.adj===adj.total?'verde':'ambar'}" title="Líneas totalmente adjudicadas en OC${ocsAdj.length?': '+ocsAdj.join(', '):''}">${adj.adj}/${adj.total} <span class="solo-escritorio">líneas adjudicadas</span><span class="solo-movil">adjud.</span></span>`:''}
+        <span class="chip cot-fecha">${fFecha(c.fecha)}</span>
+        <span class="muted small cot-cli">${esc(c.cliente)}</span>
+        <span class="resumen"><span class="solo-escritorio">${c.items.length} ítem(s) · </span>${clp(neto)}</span>
+        <span class="solo-movil cot-br"></span>
       </summary>
       ${(()=>{
         const bodegas=[...new Set(c.items.map(i=>i.bodega).filter(Boolean))];
@@ -4135,8 +4153,9 @@ function rCot(){
           html=grupos.map(b=>{const its=idx.filter(([i])=>i.bodega===b);
             return `<div class="bodega-lbl"><i class="ph ph-map-pin fs-xs muted"></i> ${esc(b)} <span class="muted">· ${its.length} ítem(s)</span></div>
             <div class="scroll-x"><table class="tprod tarjetas compacta" style="min-width:460px"><colgroup><col><col style="width:9ch"><col style="width:11ch"><col style="width:12ch"></colgroup><tr><th>Producto</th><th class="num">Cant.</th><th class="num">P. unit.</th><th class="num">Total</th></tr>${tablaItems(its)}</table></div>`;}).join('');
+          html=html.replaceAll('<div class="scroll-x">','<div class="solo-movil oc-cab"><span>Producto</span><span>Cant.</span></div><div class="scroll-x">');
         } else {
-          html=`<div class="scroll-x"><table class="tprod tarjetas compacta" style="margin-top:12px;min-width:460px"><colgroup><col><col style="width:9ch"><col style="width:11ch"><col style="width:12ch"></colgroup><tr><th>Producto</th><th class="num">Cant.</th><th class="num">P. unit.</th><th class="num">Total</th></tr>${tablaItems(idx)}
+          html=`<div class="solo-movil oc-cab"><span>Producto</span><span>Cant.</span></div><div class="scroll-x"><table class="tprod tarjetas compacta" style="margin-top:12px;min-width:460px"><colgroup><col><col style="width:9ch"><col style="width:11ch"><col style="width:12ch"></colgroup><tr><th>Producto</th><th class="num">Cant.</th><th class="num">P. unit.</th><th class="num">Total</th></tr>${tablaItems(idx)}
             <tr class="solo-escritorio"><td colspan="3" style="border:none"></td><td class="num fw-7">${clp(c.items.reduce((s,i)=>s+i.cantidad*i.precio_unitario,0))}</td></tr></table></div>`;
         }
         if(!conBodega)html+=`<div class="small solo-movil" style="text-align:right;font-weight:700;margin-top:12px;padding-top:8px;border-top:1px solid var(--line)">Neto: ${clp(c.items.reduce((s,i)=>s+i.cantidad*i.precio_unitario,0))}</div>`;
