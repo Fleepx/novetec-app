@@ -4664,7 +4664,7 @@ function rGuias(){
       const chipEstado=sin?'':`<span class="chip ${ESTADO_COLOR[he]}" title="${he==='parcial'?`${nConf} de ${lista.length} guías confirmadas`:(he==='despachada'?'Todas las guías confirmadas':'Ninguna guía confirmada todavía')}">${lblEstadoHoja(tp,he)}</span>`;
       const titulo=sin
         ?'<span class="chip falta">Sin documento asignado</span>'
-        :`<b>${esc(hrLbl(tp))} N°${esc(num)}</b>${tp==='retiro'?'<span class="chip" title="La mercadería la retira el cliente">retiro</span>':''}${chipEstado}${hoja?` <span class="chip">Envío ${fFecha(hoja.fecha_envio||hoja.fecha)}</span>`:''}`;
+        :`<b>${esc(hrLbl(tp))} N°${esc(num)}</b>${chipEstado}${hoja?` <span class="chip">Envío ${fFecha(hoja.fecha_envio||hoja.fecha)}</span>`:''}`;
       const key='hoja:'+k;
       return{lista,fecha:sin?null:(hoja?(hoja.fecha_envio||hoja.fecha):null),
         html:`<details class="acc-fecha ${sin?'':'hr-'+ESTADO_COLOR[he]}" ${ficha(key,sin)}><summary>${titulo}<span class="muted small dests" title="${esc(dests.join(' · '))}">${esc(dests.join(' · '))}</span><span class="cnt">${lista.length} guía(s)</span><span class="hr-acc">${desc}</span></summary><div class="cuerpo">
