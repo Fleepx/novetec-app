@@ -6169,7 +6169,7 @@ function hrCabecera(numero,fechaISO,tipo){
   return hrP(`<w:r><w:rPr><w:noProof/></w:rPr>[[DRAWING]]</w:r>`
       +hrRun(`${(HR_TIPOS[tipo]||HR_TIPOS.ruta).titulo} ${numero}`,56,true),
       `<w:pPr><w:keepNext/><w:jc w:val="center"/><w:spacing w:before="${arriba}" w:after="0"/></w:pPr>`)
-    +hrP(hrRun('Fecha: '+fFecha(fechaISO),24),
+    +hrP(hrRun((esTipoRetiro(tipo)?'Retiro: ':'Fecha: ')+fFecha(fechaISO),24),
       `<w:pPr><w:keepNext/><w:jc w:val="center"/><w:spacing w:before="0" w:after="${abajo}"/></w:pPr>`);
 }
 function hrCuerpo(numero,fechaISO,guias,destinos,tipo){
