@@ -329,6 +329,25 @@ tr.fila-comprada-parcial>td{background:var(--ambar-bg)}
 .acc-mes[open]>summary::before{transform:rotate(90deg)}
 .acc-mes>summary .cnt{margin-left:auto;font-family:var(--mono);font-size:var(--fs-sm);color:var(--muted);font-weight:500}
 .acc-mes .cuerpo{padding:0}
+.acc-fecha>summary .hr-acc{display:flex;gap:8px;align-items:center;flex:none}
+.acc-fecha>summary .hr-acc:empty{display:none}
+@media(max-width:640px){
+  .acc-mes>summary{flex-wrap:nowrap}
+  .acc-mes>summary b,.acc-mes>summary .cnt{white-space:nowrap}
+  .acc-anio .acc-mes>summary .m-anio{display:none}
+  .acc-fecha>summary .hr-acc{order:9;flex:1 1 100%}
+  details.doc>summary.oc-sum{gap:6px 12px}
+  details.doc>summary.oc-sum .oc-bod{flex:1 1 100%;padding-left:21px;white-space:normal}
+  details.doc>summary.oc-sum .oc-bod+.chip{margin-left:21px}
+  .oc-meta{padding-left:21px}
+  .oc-cab{display:flex;justify-content:space-between;margin-top:12px;padding:0 0 6px 21px;font-size:var(--fs-xs);font-weight:600;color:var(--muted);border-bottom:1px solid var(--line)}
+  .oc-cab+table{margin-top:0!important}
+  .oc-cuerpo table.tarjetas tr{padding-left:33px}
+  .oc-cuerpo>.acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .oc-cuerpo>.acciones>.btn{width:100%;justify-content:center;white-space:nowrap;padding-left:8px;padding-right:8px}
+  .oc-cuerpo p{padding-left:21px;margin-top:12px}
+  .oc-cuerpo>.acciones>.btn:not(.sec):not(.peligro){grid-column:1/-1;order:-1}
+}
 /* Acordeón de AÑO (Jefe, 30-07-2026): solo aparece cuando la data cruza más de un año
    calendario. Sin esto, dos meses del mismo nombre en años distintos (dos "Junio") quedaban
    uno junto al otro y se leían como un mes duplicado. Un nivel más grande que acc-mes. */
@@ -944,9 +963,13 @@ function contarEstados(items,estadoFn,mapa){
 function cntEstados({ok,pend,parcial}){
   return `<span class="c-verde">${ok}</span> - <span class="muted">${pend}</span> - <span class="c-ambar">${parcial}</span>`;
 }
+function cntMes(n,c){
+  const s=n===1?'':'s';
+  return `${n} <span class="solo-escritorio">documento${s}</span><span class="solo-movil">docto${s}</span> (${cntEstados(c)})`;
+}
 function accMes(k,titulo,cnt,cuerpo,pend){
   return `<details class="acc-mes${pend?' pend':''}" data-k="mes:${esc(k)}"${fichaAbierta('mes:'+k)?' open':''} ontoggle="recordarFicha(this)">
-    <summary><b>${titulo}</b><span class="cnt">${cnt}</span></summary>
+    <summary><b>${String(titulo).replace(/ (\d{4})$/,' <span class="m-anio">$1</span>')}</b><span class="cnt">${cnt}</span></summary>
     <div class="cuerpo">${cuerpo}</div>
   </details>`;
 }
@@ -4375,27 +4398,28 @@ function rOC(){
   ${lista.length?barraFichas():''}
   ${lista.length?renderMeses('oc',agruparPorMes(lista,o=>o.fecha_carga||o.fecha_emision),([k,items])=>{
     const c=contarEstados(items,ocEstado,{ok:'despachada',pend:'pendiente',parcial:'parcial'});
-    return accMes('oc:'+k,mesLbl(k),`${items.length} documento${items.length===1?'':'s'} (${cntEstados(c)})`,
+    return accMes('oc:'+k,mesLbl(k),cntMes(items.length,c),
     items.map(o=>{
     const s=semaforo(o),e=ocEstado(o);
     const pendD=o.items.reduce((a,i)=>a+((+i.cantidad||0)-(+i.cantidad_despachada||0)),0);
     return `<div class="tag"><div class="bar ${ESTADO_COLOR[e]}"></div><div class="body">
       <details class="doc" data-k="oc:${esc(o.folio)}"${fichaAbierta('oc:'+o.folio)?' open':''} ontoggle="recordarFicha(this)">
-      <summary class="top">
+      <summary class="top oc-sum">
         <span class="folio">OC ${esc(o.folio)}</span>
         <span class="chip ${ESTADO_COLOR[e]}">${ESTADO_LBL[e]}</span>
-        <span class="chip solo-movil"><i class="ph ph-warehouse fs-xs"></i> ${esc(o.destino?normBodega(o.destino):'Sin bodega')}</span>
+        <span class="chip solo-movil oc-bod"><i class="ph ph-warehouse fs-xs"></i> ${esc(o.destino?normBodega(o.destino):'Sin bodega')}</span>
         ${o.bodega_por_confirmar?chipBodegaPorConfirmar('oc',o.folio):''}
         ${!o.baja&&(o.sin_documento||!o.archivo)?'<span class="chip falta" title="Todavía no tiene su documento. Si llega, se adjunta a esta misma OC, sin crear otra.">sin documento</span>':''}
         ${!o.baja&&!(o.sin_documento||!o.archivo)?'<span class="chip verde solo-movil">con documento</span>':''}
         <span class="muted small solo-escritorio">Emisión ${fFecha(o.fecha_emision)} · ${esc(o.destino?normBodega(o.destino):'Sin bodega')}</span>
-        <span class="resumen">${o.baja?`${o.items.length} ítem(s) · dada de baja`:`${o.items.length} ítem(s) · ${num(pendD)} por despachar`}</span>
+        <span class="resumen">${o.baja?`<span class="solo-escritorio">${o.items.length} ítem(s) · </span>dada de baja`:`<span class="solo-escritorio">${o.items.length} ítem(s) · </span>${num(pendD)} por despachar`}</span>
       </summary>
-      <div class="solo-movil" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px">
+      <div class="solo-movil oc-meta" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px">
         <span class="muted small">Emisión ${fFecha(o.fecha_emision)}</span>
       </div>
       <div class="oc-cuerpo"><div style="min-width:0">
       ${o.baja?`<div class="chip rojo" style="display:block;white-space:normal;margin-top:12px;padding:12px">Dada de baja el ${fFecha(o.baja.fecha)}. Motivo: ${esc(o.baja.motivo||'no registrado')}</div>`:''}
+      <div class="solo-movil oc-cab"><span>Producto</span><span>Pedido</span></div>
       <table class="tprod tarjetas compacta" style="margin-top:12px;min-width:940px"><colgroup><col style="width:12em"><col style="width:8ch"><col style="width:10ch"><col style="width:9ch"><col style="width:10ch"><col style="width:9ch"><col style="width:16ch"></colgroup><tr><th>Producto</th><th class="num">Pedido</th><th class="num">P. unit.</th><th class="num">Comprado</th><th class="num">Despachado</th><th class="num">Pend. desp.</th><th>Guía de despacho</th></tr>
       ${o.items.map((i,ix)=>{const comp=+i.cantidad_comprada||0;
         const pend=(+i.cantidad||0)-(+i.cantidad_despachada||0);
@@ -4624,7 +4648,7 @@ function rGuias(){
         :`<b>${esc(hrLbl(tp))} N°${esc(num)}</b>${tp==='retiro'?'<span class="chip" title="La mercadería la retira el cliente">retiro</span>':''}${chipEstado}${hoja?` <span class="chip">Envío ${fFecha(hoja.fecha_envio||hoja.fecha)}</span>`:''}`;
       const key='hoja:'+k;
       return{lista,fecha:sin?null:(hoja?(hoja.fecha_envio||hoja.fecha):null),
-        html:`<details class="acc-fecha ${sin?'':'hr-'+ESTADO_COLOR[he]}" ${ficha(key,sin)}><summary>${titulo}<span class="muted small dests" title="${esc(dests.join(' · '))}">${esc(dests.join(' · '))}</span><span class="cnt">${lista.length} guía(s)</span>${desc}</summary><div class="cuerpo">
+        html:`<details class="acc-fecha ${sin?'':'hr-'+ESTADO_COLOR[he]}" ${ficha(key,sin)}><summary>${titulo}<span class="muted small dests" title="${esc(dests.join(' · '))}">${esc(dests.join(' · '))}</span><span class="cnt">${lista.length} guía(s)</span><span class="hr-acc">${desc}</span></summary><div class="cuerpo">
         ${lista.map(tarjetaGuia).join('')}
       </div></details>`};
     };
@@ -4643,7 +4667,7 @@ function rGuias(){
     out+=renderMeses('guias',agruparPorMes(bloques,b=>b.fecha),([mk,items])=>{
       const todasGuias=items.flatMap(b=>b.lista);
       const c=contarEstados(todasGuias,guiaEstado,{ok:'conforme',pend:'pendiente',parcial:'parcial'});
-      return accMes('guias:'+mk,mesLbl(mk),`${todasGuias.length} documento${todasGuias.length===1?'':'s'} (${cntEstados(c)})`,
+      return accMes('guias:'+mk,mesLbl(mk),cntMes(todasGuias.length,c),
         items.map(b=>b.html).join(''),c.pend>0);
     });
     return out;
