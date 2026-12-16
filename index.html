@@ -1021,17 +1021,31 @@ function cntMes(n,c){
   const s=n===1?'':'s';
   return `${n} <span class="solo-escritorio">documento${s}</span><span class="solo-movil">docto${s}</span>${c?` (${cntEstados(c)})`:''}`;
 }
+const DIFERIDOS=new Map();let difN=0,mesReciente=null;
 function accMes(k,titulo,cnt,cuerpo,pend){
-  return `<details class="acc-mes${pend?' pend':''}" data-k="mes:${esc(k)}"${fichaAbierta('mes:'+k)?' open':''} ontoggle="recordarFicha(this)">
-    <summary><b>${String(titulo).replace(/ (\d{4})$/,' <span class="m-anio">$1</span>')}</b><span class="cnt">${cnt}</span></summary>
-    <div class="cuerpo">${cuerpo}</div>
+  const abierta=fichaAbierta('mes:'+k);
+  let html='',dif='';
+  if(typeof cuerpo!=='function')html=cuerpo;
+  else if(abierta||k===mesReciente)html=cuerpo();
+  else{dif='d'+(++difN);DIFERIDOS.set(dif,cuerpo)}
+  return `<details class="acc-mes${pend?' pend':''}" data-k="mes:${esc(k)}"${abierta?' open':''} ontoggle="dibujarDiferido(this);recordarFicha(this)">
+    <summary onclick="dibujarDiferido(this.parentNode)"><b>${String(titulo).replace(/ (\d{4})$/,' <span class="m-anio">$1</span>')}</b><span class="cnt">${cnt}</span></summary>
+    <div class="cuerpo"${dif?` data-diferido="${dif}"`:''}>${html}</div>
   </details>`;
 }
+function dibujarDiferido(det){
+  const c=det&&det.querySelector(':scope>.cuerpo[data-diferido]');if(!c)return;
+  const fn=DIFERIDOS.get(c.dataset.diferido);
+  DIFERIDOS.delete(c.dataset.diferido);c.removeAttribute('data-diferido');
+  if(fn){c.innerHTML=fn();etiquetarTarjetas(c)}
+}
+function dibujarTodosDiferidos(raiz){raiz.querySelectorAll('details.acc-mes').forEach(dibujarDiferido)}
 function anioDeMes(k){return k==='__sin__'?null:k.split('-')[0]}
 /* Envuelve los grupos de mes en un acordeón de AÑO, pero SOLO si la data cruza más de un año
    (Jefe, 30-07-2026). Con un único año no cambia nada en pantalla: cero ruido en el caso común.
    `grupos` = salida de agruparPorMes; `renderMes` = función que arma el HTML de un grupo mes. */
 function renderMeses(prefijo,grupos,renderMes){
+  mesReciente=grupos.length&&grupos[0][0]!=='__sin__'?prefijo+':'+grupos[0][0]:null;
   const anios=[...new Set(grupos.map(([k])=>anioDeMes(k)).filter(Boolean))];
   if(anios.length<=1)return grupos.map(renderMes).join('');
   const porAnio={};
@@ -1370,6 +1384,7 @@ function entrarVista(){const v=document.getElementById('vista');v.classList.remo
 function render(){
   document.querySelectorAll('#tabs button').forEach(b=>{if(b.dataset.t===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   const m=document.getElementById('vista');
+  DIFERIDOS.clear();
   m.innerHTML={panel:rPanel,cot:rCot,oc:rOC,guias:rGuias,precios:rPrecios,inv:rInv}[tab]();
   etiquetarTarjetas(m);
 }
@@ -2552,6 +2567,7 @@ function irAGuiasSinOC(){
   tab='guias';
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==='guias'));
   render();entrarVista();
+  dibujarTodosDiferidos(document.getElementById('vista'));
   const gs=[...document.querySelectorAll('#vista .tag[data-sinoc]')];
   gs.forEach(t=>{let d=t.closest('details');while(d){d.open=true;d=d.parentElement.closest('details')}});
   if(gs[0])gs[0].scrollIntoView({behavior:'smooth',block:'center'});
@@ -2644,9 +2660,10 @@ function recordarFicha(el){
 }
 const ficha=(k,porDefecto)=>`data-k="${esc(k)}"${fichaAbierta(k,porDefecto)?' open':''} ontoggle="recordarFicha(this)"`;
 function alternarFichas(btn){
+  if(!document.querySelectorAll('#vista details.doc, #vista details.acc-fecha, #vista details.acc-mes, #vista details.acc-anio').length)return;
+  const abrir=[...document.querySelectorAll('#vista details.doc, #vista details.acc-fecha, #vista details.acc-mes, #vista details.acc-anio')].some(d=>!d.open);
+  if(abrir)dibujarTodosDiferidos(document.getElementById('vista'));
   const ds=[...document.querySelectorAll('#vista details.doc, #vista details.acc-fecha, #vista details.acc-mes, #vista details.acc-anio')];
-  if(!ds.length)return;
-  const abrir=ds.some(d=>!d.open);
   ds.forEach(d=>{d.open=abrir;recordarFicha(d)});
   btn.innerHTML=abrir?'<i class="ph ph-caret-up"></i> Contraer todas'
                      :'<i class="ph ph-caret-down"></i> Desplegar todas';
@@ -4172,7 +4189,7 @@ function rCot(){
   ${cs.length?barraFichas():''}
   ${cs.length?renderMeses('cot',agruparPorMes(cs,c=>c.fecha),([k,items])=>accMes('cot:'+k,mesLbl(k),
       cntMes(items.length),
-      items.map(c=>{
+      ()=>items.map(c=>{
     const est={abierta:'chip ink',cerrada:'chip',rechazada:'chip rojo'}[c.estado]||'chip';
     const neto=c.items.reduce((s,i)=>s+i.cantidad*i.precio_unitario,0);
     const adj=cotAdjudicacion(c);
@@ -4471,7 +4488,7 @@ function rOC(){
   ${lista.length?renderMeses('oc',agruparPorMes(lista,o=>o.fecha_carga||o.fecha_emision),([k,items])=>{
     const c=contarEstados(items,ocEstado,{ok:'despachada',pend:'pendiente',parcial:'parcial'});
     return accMes('oc:'+k,mesLbl(k),cntMes(items.length,c),
-    items.map(o=>{
+    ()=>items.map(o=>{
     const s=semaforo(o),e=ocEstado(o);
     const pendD=o.items.reduce((a,i)=>a+((+i.cantidad||0)-(+i.cantidad_despachada||0)),0);
     return `<div class="tag"><div class="bar ${ESTADO_COLOR[e]}"></div><div class="body">
@@ -4720,18 +4737,18 @@ function rGuias(){
         :`<b>${esc(hrLbl(tp))} N°${esc(num)}</b>${chipEstado}${hoja?` <span class="chip">${esTipoRetiro(tp)?'Retiro':'Envío'} ${fFecha(hoja.fecha_envio||hoja.fecha)}</span>`:''}`;
       const key='hoja:'+k;
       return{lista,fecha:sin?null:(hoja?(hoja.fecha_envio||hoja.fecha):null),
-        html:`<details class="acc-fecha ${sin?'':'hr-'+ESTADO_COLOR[he]}" ${ficha(key,sin)}><summary>${titulo}<span class="muted small dests" title="${esc(dests.join(' · '))}">${esc(dests.join(' · '))}</span><span class="cnt">${lista.length} guía(s)</span><span class="hr-acc">${desc}</span></summary><div class="cuerpo">
+        html:()=>`<details class="acc-fecha ${sin?'':'hr-'+ESTADO_COLOR[he]}" ${ficha(key,sin)}><summary>${titulo}<span class="muted small dests" title="${esc(dests.join(' · '))}">${esc(dests.join(' · '))}</span><span class="cnt">${lista.length} guía(s)</span><span class="hr-acc">${desc}</span></summary><div class="cuerpo">
         ${lista.map(tarjetaGuia).join('')}
       </div></details>`};
     };
-    let out=porHoja.__sin__?bloqueHoja('__sin__',true).html:'';
+    let out=porHoja.__sin__?bloqueHoja('__sin__',true).html():'';
     const bloques=numsReales.map(k=>bloqueHoja(k,false));
     Object.entries(historicas).forEach(([m,ls])=>{
       const lista=[...ls].sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))
         ||String(b.numero).localeCompare(String(a.numero),'es',{numeric:true}));
       const key='hist:'+m;
       bloques.push({lista,fecha:lista[0].fecha,
-        html:`<details class="acc-fecha" ${ficha(key,false)}><summary><b>Carga histórica</b><span class="chip" title="Entregadas y liquidadas antes del sistema">sin hoja de ruta</span><span class="cnt">${lista.length} guía(s)</span></summary><div class="cuerpo">
+        html:()=>`<details class="acc-fecha" ${ficha(key,false)}><summary><b>Carga histórica</b><span class="chip" title="Entregadas y liquidadas antes del sistema">sin hoja de ruta</span><span class="cnt">${lista.length} guía(s)</span></summary><div class="cuerpo">
         ${lista.map(tarjetaGuia).join('')}
       </div></details>`});
     });
@@ -4740,7 +4757,7 @@ function rGuias(){
       const todasGuias=items.flatMap(b=>b.lista);
       const c=contarEstados(todasGuias,guiaEstado,{ok:'conforme',pend:'pendiente',parcial:'parcial'});
       return accMes('guias:'+mk,mesLbl(mk),cntMes(todasGuias.length,c),
-        items.map(b=>b.html).join(''),c.pend>0);
+        ()=>items.map(b=>b.html()).join(''),c.pend>0);
     });
     return out;
   })()}`;

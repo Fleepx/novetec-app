@@ -46,7 +46,7 @@ global.setTimeout = () => 0;
 let ctx;
 try {
   ctx = (0, eval)('(function(){' + js +
-    '\nreturn {DB,ARCH,normalizarDatos,rPanel,rCot,rOC,rGuias,rPrecios,rInv,' +
+    '\nreturn {DB,ARCH,DIFERIDOS,normalizarDatos,rPanel,rCot,rOC,rGuias,rPrecios,rInv,' +
     'existe:function(n){try{return eval("typeof "+n)!=="undefined"}catch(e){return false}}};})')();
 } catch (e) {
   console.error('FALLA: el script no carga ->', e.message);
@@ -63,8 +63,18 @@ for (const k in ARCHIVOS) {
   ctx.DB[ctx.ARCH[k]] = { data: ctx.normalizarDatos(ctx.ARCH[k], JSON.parse(fs.readFileSync(f, 'utf8'))), sha: 'prueba' };
 }
 
+const completa = fn => () => {
+  ctx.DIFERIDOS.clear();
+  let h = fn();
+  while (ctx.DIFERIDOS.size) {
+    const fs = [...ctx.DIFERIDOS.values()]; ctx.DIFERIDOS.clear();
+    h += fs.map(f => f()).join('');
+  }
+  return h;
+};
 const VISTAS = { Panel: ctx.rPanel, Cotizaciones: ctx.rCot, 'Órdenes de compra': ctx.rOC,
   'Guías de despacho': ctx.rGuias, 'Lista de precios': ctx.rPrecios, Inventario: ctx.rInv };
+for (const k in VISTAS) VISTAS[k] = completa(VISTAS[k]);
 
 let fallos = 0;
 const salidas = [];
