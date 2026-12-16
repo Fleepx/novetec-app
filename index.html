@@ -2154,6 +2154,7 @@ function bodegas(){
     nombre:b.nombre, orden:+b.orden||99,
     centros:(b.centros||[]).map(c=>String(c).trim().toUpperCase()),
     claves:(b.claves||[]).concat(b.nombre).map(t=>sinTilde(t)),
+    alias:(b.alias||[]).map(t=>sinTilde(t).trim()).filter(Boolean),
     titulo:b.titulo_documento||('BODEGA '+String(b.nombre||'').toUpperCase()),
     despacho:b.nombre_despacho||b.titulo_documento||String(b.nombre||'').toUpperCase(),
     excepcional:!!b.excepcional}));
@@ -3098,7 +3099,9 @@ const nSap=s=>{const t=String(s).trim().replace(/\./g,'').replace(',','.');retur
 function bodegaDeTexto(txt){
   const x=sinTilde(txt);
   if(!x)return null;
-  const hit=bodegas().find(b=>(b.claves||[]).some(k=>k&&x.includes(sinTilde(k))));
+  const exacto=x.trim();
+  const hit=bodegas().find(b=>(b.alias||[]).includes(exacto))
+    ||bodegas().find(b=>(b.claves||[]).some(k=>k&&x.includes(sinTilde(k))));
   return hit?hit.nombre:null;
 }
 function parseOC(lineas){
