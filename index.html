@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow">
 <script data-redireccion>if(/^(fleepx\.github\.io|novetec\.web\.app|novetec-spa\.web\.app|novetec-spa\.firebaseapp\.com)$/.test(location.hostname)){try{localStorage.removeItem("novetec_cfg")}catch(e){}location.replace("https://gestion.novetec.cl/"+location.search+location.hash)}</script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Novetec · Gestión de Despacho</title>
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
@@ -134,7 +134,23 @@ nav button.on{color:var(--texto);border-bottom-color:var(--marca);font-weight:70
 main{max-width:1600px;margin:0 auto;padding:24px 32px 80px}
 @media(max-width:640px){main{padding:24px 16px 80px}}
 .lateral{display:contents}
-.lat-toggle,#tabs .ph{display:none}
+.lat-toggle,#tabs .ph,.lbl-corto{display:none}
+@media(max-width:640px){
+  header{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;row-gap:0;padding:12px 16px calc(12px) 16px}
+  header h1{grid-column:1;grid-row:1}
+  header .sub{grid-column:1;grid-row:2;justify-self:stretch;min-width:0;max-width:100%;text-align:left;font-size:var(--fs-xs)}
+  header .hacciones{grid-column:2;grid-row:1/3;gap:8px}
+  header .hbtn{width:36px;height:36px}
+  nav#tabs{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:40;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));overflow:visible;border-bottom:none;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -4px 16px rgba(22,35,46,.06)}
+  nav#tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:60px;padding:8px 2px 6px;border-bottom:none;border-top:3px solid transparent;font-size:11px;font-weight:600;letter-spacing:0;white-space:nowrap}
+  nav#tabs button.on{border-top-color:var(--marca);border-bottom-color:transparent;color:var(--texto)}
+  #tabs .ph{display:inline-block;font-size:22px}
+  #tabs .lbl{display:none}
+  #tabs .lbl-corto{display:inline;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+  body #toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+}
+@media(max-width:360px){nav#tabs button{font-size:10px}}
 @media(min-width:1024px){
   #app{display:grid;grid-template-columns:240px minmax(0,1fr);align-items:start;min-height:100vh;transition:grid-template-columns 300ms cubic-bezier(0.32,0.72,0,1)}
   .lateral{display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-x:hidden;overflow-y:auto;background:var(--barra);color:#fff;white-space:nowrap}
@@ -555,12 +571,12 @@ a{color:var(--texto)}
   </div>
 </header>
 <nav id="tabs">
-  <button data-t="panel" class="on"><i class="ph ph-squares-four"></i><span>Panel</span></button>
-  <button data-t="cot"><i class="ph ph-file-text"></i><span>Cotizaciones</span></button>
-  <button data-t="oc"><i class="ph ph-clipboard-text"></i><span>Órdenes de compra</span></button>
-  <button data-t="guias"><i class="ph ph-truck"></i><span>Guías de despacho</span></button>
-  <button data-t="precios"><i class="ph ph-tag"></i><span>Lista de precios</span></button>
-  <button data-t="inv"><i class="ph ph-warehouse"></i><span>Inventario</span></button>
+  <button data-t="panel" class="on" aria-label="Panel"><i class="ph ph-squares-four"></i><span class="lbl">Panel</span><span class="lbl-corto" aria-hidden="true">Panel</span></button>
+  <button data-t="cot" aria-label="Cotizaciones"><i class="ph ph-file-text"></i><span class="lbl">Cotizaciones</span><span class="lbl-corto" aria-hidden="true">Cotiz.</span></button>
+  <button data-t="oc" aria-label="Órdenes de compra"><i class="ph ph-clipboard-text"></i><span class="lbl">Órdenes de compra</span><span class="lbl-corto" aria-hidden="true">OC</span></button>
+  <button data-t="guias" aria-label="Guías de despacho"><i class="ph ph-truck"></i><span class="lbl">Guías de despacho</span><span class="lbl-corto" aria-hidden="true">Guías</span></button>
+  <button data-t="precios" aria-label="Lista de precios"><i class="ph ph-tag"></i><span class="lbl">Lista de precios</span><span class="lbl-corto" aria-hidden="true">Precios</span></button>
+  <button data-t="inv" aria-label="Inventario"><i class="ph ph-warehouse"></i><span class="lbl">Inventario</span><span class="lbl-corto" aria-hidden="true">Inventario</span></button>
 </nav>
 </aside>
 <main id="vista"></main>
@@ -1348,7 +1364,7 @@ function pintarLateral(min){
   document.getElementById('app').classList.toggle('lat-min',min);
   const b=document.getElementById('btn-lateral'),t=min?'Mostrar menú':'Ocultar menú';
   b.title=t;b.setAttribute('aria-label',t);b.setAttribute('aria-expanded',String(!min));
-  document.querySelectorAll('#tabs button').forEach(x=>{if(min)x.title=x.textContent.trim();else x.removeAttribute('title')});
+  document.querySelectorAll('#tabs button').forEach(x=>{if(min)x.title=x.getAttribute('aria-label');else x.removeAttribute('title')});
 }
 function alternarLateral(){
   const min=!document.getElementById('app').classList.contains('lat-min');
