@@ -1361,7 +1361,8 @@ document.addEventListener('click',e=>{
   td.classList.toggle('abierto');
 });
 document.getElementById('tabs').addEventListener('click',e=>{
-  if(e.target.dataset.t){tab=e.target.dataset.t;
+  const bt=e.target.closest('button[data-t]');
+  if(bt){tab=bt.dataset.t;
     document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));render();entrarVista()}
 });
 function entrarVista(){const v=document.getElementById('vista');v.classList.remove('entra');void v.offsetWidth;v.classList.add('entra')}
